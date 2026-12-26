@@ -48,8 +48,10 @@ La description précise de ces PDF et les règles de calcul vérifiées sont dan
 - pdf.js est utilisé avec `isEvalSupported: false`. On impose aussi des limites de taille et de nombre de pages.
 
 ## Interface
-- Reprends l'identité visuelle de mon portfolio, comme dans net-toolkit : « le fil » (papier `#ECEDE8`, feuille `#FAFAF7`, encre `#15181B`, un seul accent : l'orange du câble `#EE4F1A`, assombri en `#A5360B` pour le texte). Polices locales : Newsreader (titres, moyennes), Instrument Sans (interface), IBM Plex Mono (notes, coefficients). Reprends les variables de `css/style.css`.
-- Animations en CSS uniquement, discrètes, et toujours coupées par `prefers-reduced-motion`. Aucune image `data:` ni style en ligne : la CSP ne change pas.
+- Même langage visuel que mon portfolio et que net-toolkit (style GLASSDROP) : page blanche, encre `#1D1D1F`, un seul objet par écran, très grands titres, police Inter partout. Le verre est réservé à ce qui se touche (barre, onglets). Reprends les variables de `css/style.css`.
+- Propre à cet outil : la goutte est de l'encre rouge (`--verre`, `--encre-rouge`). Cette encre remplit des vases : la hauteur est une note sur 20, la largeur un coefficient. Aucune autre couleur, sauf l'ambre (à vérifier, à compléter) et le rouge des erreurs.
+- Scène « Six notes, une seule moyenne » : coefficients officiels de l'UE3.1 et notes inventées. Si tu changes une note, change-la dans `index.html` et `css/style.css` (partie 6), et recalcule la moyenne (13,32, soit `.666` sur 20).
+- Animations dans `js/scene.js`, `js/commandes.js` et `js/mouvement.js`, sans aucun calcul du simulateur, et toujours coupées par `prefers-reduced-motion`. Sans script, la page reste lisible. Aucune image `data:` ni style en ligne : la CSP ne change pas.
 - Tout est en français.
 - L'app doit être utilisable sur téléphone, et accessible : labels, navigation au clavier, contraste suffisant.
 

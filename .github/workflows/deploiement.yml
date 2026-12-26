@@ -61,7 +61,7 @@ jobs:
         run: |
           mkdir -p _site/data _site/vendor/pdfjs
           cp index.html 404.html favicon.svg robots.txt _site/
-          cp -R css js fonts _site/
+          cp -R css js fonts img _site/
           cp data/referentiel.js _site/data/
           cp vendor/pdfjs/pdf.min.mjs vendor/pdfjs/pdf.worker.min.mjs vendor/pdfjs/LICENSE _site/vendor/pdfjs/
 

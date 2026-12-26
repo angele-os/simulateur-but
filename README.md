@@ -13,7 +13,9 @@ Simulateur de moyennes du **BUT Informatique de l'IUT de Metz** : il calcule les
 
 HTML, CSS et JavaScript sans framework. Une seule dépendance : [pdf.js](https://mozilla.github.io/pdf.js/), servie par le site lui-même.
 
-![Capture d'écran : semestre 5 en parcours DACS, avec les six semestres en onglets, la moyenne de chaque UE et de ses deux pôles à gauche, et les notes à droite (notes inventées)](docs/capture-resultats.png)
+![Page d'accueil : le mot « notes » en très grand, avec une goutte d'encre rouge dans la lettre o](docs/capture-accueil.png)
+
+![Semestre 3 en parcours DACS : la moyenne de chaque UE à gauche, avec son vase d'encre, et les notes à droite (notes inventées)](docs/capture-resultats.png)
 
 ### Pourquoi ce projet
 
@@ -45,7 +47,7 @@ C'est aussi un exercice de sécurité : l'outil manipule des **données personne
 - **Calculé et officiel côte à côte** quand le relevé donne la moyenne officielle, avec les écarts signalés.
 - **Note à viser** pour une évaluation pas encore passée : la note minimale pour que l'UE atteigne 10 (ou une autre cible). L'outil indique aussi quand la cible est déjà atteinte, ou impossible même avec 20.
 
-![Capture d'écran : note à viser pour un examen pas encore noté, avec une cible de 13 : 10,55 dans une UE, cible déjà atteinte dans une autre (notes inventées)](docs/capture-note-a-viser.png)
+![Capture d'écran : note à viser pour un examen pas encore noté, avec une cible de 14 : 17,80 pour l'UE3.1, 13,25 pour l'UE3.5 et 8,90 pour l'UE3.6 (notes inventées)](docs/capture-note-a-viser.png)
 
 > **Les résultats sont indicatifs.** Seul le relevé officiel fait foi. L'outil n'affiche aucun verdict (« admis », « ajourné ») : les règles de compensation ne sont pas encore intégrées.
 
@@ -57,9 +59,9 @@ Les règles de calcul ont été établies à partir des vrais documents de l'IUT
 
 - En français, utilisable sur téléphone (de 320 px à 1920 px, portrait et paysage, sans défilement horizontal).
 - Navigation au clavier, libellés pour les lecteurs d'écran, contrastes WCAG 2.2 AA, cibles tactiles de 44 px.
-- Même identité visuelle que mon portfolio ([ange-bonkoski.fr](https://ange-bonkoski.fr)) et que net-toolkit, « le fil » : papier `#ECEDE8`, encre `#15181B`, un seul accent (l'orange du câble réseau, `#EE4F1A`), Newsreader pour les titres et les moyennes, Instrument Sans pour l'interface, IBM Plex Mono pour les notes et les coefficients.
-- Les six semestres sont les ports d'un panneau de brassage (voyant orange sur le semestre affiché) ; le bilan des compétences de l'année est le seul panneau sombre de la page.
-- Animations en CSS uniquement, coupées si le système demande « moins de mouvement ». Tout est servi par le site, y compris le grain de papier (`css/grain.svg`) : la CSP n'a pas changé.
+- Même langage visuel que mon portfolio ([ange-bonkoski.fr](https://ange-bonkoski.fr)) et que net-toolkit : une page blanche, un objet par écran, de très grands titres.
+- Une seule couleur : l'encre rouge du correcteur. Elle remplit des vases dont la hauteur est une note et la largeur un coefficient. Au défilement, les cloisons s'ouvrent et l'encre se pose exactement à la moyenne pondérée. Chaque UE a ensuite son vase, rempli jusqu'à sa moyenne, avec un repère à 10.
+- Animations écrites sans bibliothèque (`js/scene.js`, `js/commandes.js`, `js/mouvement.js`), séparées des calculs, et coupées si le système demande « moins de mouvement ». Le bouton « Calculer » mène directement à l'outil. La CSP n'a pas changé.
 
 ### Données personnelles
 
@@ -107,7 +109,7 @@ Voir [CONTRIBUTING.md](CONTRIBUTING.md), notamment la procédure quand Dependabo
 
 ### Licence
 
-Code distribué sous licence MIT : voir [LICENSE](LICENSE). pdf.js est distribué sous licence Apache 2.0 ([vendor/pdfjs/LICENSE](vendor/pdfjs/LICENSE)), les polices Newsreader, Instrument Sans et IBM Plex Mono sous SIL Open Font License 1.1 ([fonts/README.md](fonts/README.md)).
+Code distribué sous licence MIT : voir [LICENSE](LICENSE). pdf.js est distribué sous licence Apache 2.0 ([vendor/pdfjs/LICENSE](vendor/pdfjs/LICENSE)), la police Inter sous SIL Open Font License 1.1 ([fonts/README.md](fonts/README.md)).
 
 Outil personnel et non officiel, sans lien avec l'IUT de Metz ni l'Université de Lorraine.
 
@@ -128,6 +130,7 @@ Plain HTML, CSS and JavaScript, no framework. One dependency only: [pdf.js](http
 - **Calculated vs official** averages shown side by side; the rules reproduce **23 of 24 official averages** exactly on real transcripts.
 - **Privacy by design**: no network request (`connect-src 'none'`), no storage, the transcript header (name, student ID, email) is never read, and tests enforce each of these rules.
 - **Hardened against malicious PDFs**: size, page and time limits, `isEvalSupported: false` (CVE-2024-4367), parsing in a worker, strict CSP with Trusted Types.
+- **Plain, focused interface**: a white page and a single colour, the red ink of the grading pen. Each average is the level the ink settles at. Animations use no library and respect `prefers-reduced-motion`.
 - **249 tests**; the site is only deployed when they all pass. Threat model in [SECURITY.md](SECURITY.md).
 
 ### Running the tests

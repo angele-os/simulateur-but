@@ -289,6 +289,23 @@ function badgeRepere(moyenne, court = false) {
   return badge;
 }
 
+// Dernière hauteur d'encre affichée pour chaque UE : après une modification, le niveau repart de là.
+const niveaux = new Map();
+
+// Le vase d'une UE : rempli jusqu'à sa moyenne sur 20, avec un repère à 10 (dessinés dans style.css).
+// Décoratif : la moyenne est écrite juste à côté.
+function vaseUe(ue) {
+  const vase = creer('span', 'jauge');
+  vase.setAttribute('aria-hidden', 'true');
+  vase.append(creer('i', 'jauge__encre'));
+  const niveau = (ue.moyenne ?? 0) / 20;
+  vase.style.setProperty('--m', niveaux.get(ue.id) ?? 0);
+  niveaux.set(ue.id, niveau);
+  // Une fois le vase dans la page, on donne le nouveau niveau : le CSS anime le trajet.
+  requestAnimationFrame(() => requestAnimationFrame(() => vase.style.setProperty('--m', niveau)));
+  return vase;
+}
+
 // Carte du résultat d'une UE, avec son bouton « Modifier UE3.1 ».
 function vueUe(ue, analyse, numero) {
   const carte = creer('article', 'card ue-resultat bloc-modifiable');
@@ -307,7 +324,7 @@ function vueUe(ue, analyse, numero) {
       ? creer('p', 'moyenne moyenne--vide', 'Pas encore de note')
       : creer('p', 'moyenne', formaterMoyenne(ue.moyenne));
   tete.append(titre, moyenne, boutonModifier(ue.code, { sorte: 'ue', id: ue.id }));
-  carte.append(tete);
+  carte.append(vaseUe(ue), tete);
 
   // 2. Pastilles : provisoire, repère.
   if (ue.moyenne !== null) {
