@@ -10,7 +10,14 @@ import referentiel from '../data/referentiel.js';
 import { codeUe, creerSemestre } from '../js/modele.js';
 import { importerNotes } from '../js/import-notes.js';
 import { preparerImportReleve } from '../js/remplissage.js';
-import { parcoursDe, semestresDe, nomAnnee, creerSemestresAnnee } from '../js/choix-annee.js';
+import {
+  parcoursDe,
+  semestresDe,
+  nomAnnee,
+  creerSemestresAnnee,
+  reconnaitreAnnee,
+  preparerReleveComplet,
+} from '../js/choix-annee.js';
 
 function fabriqueIds() {
   let compteur = 0;
@@ -111,5 +118,88 @@ describe('choix de l’année et du parcours', () => {
       [['TP - coef 1,5', '16', '1,5']],
     );
     assert.deepEqual(coefsParCode(s4, 4, r4b10[0]), { 'UE4.2': '11', 'UE4.3': '4', 'UE4.4': '7' });
+  });
+});
+
+describe('relevé importé sans choisir son année', () => {
+  const fixture = (nom) => importerNotes(JSON.parse(readFileSync(new URL(`fixtures/${nom}`, import.meta.url), 'utf8')));
+  const vides = () => Object.fromEntries([1, 2, 3, 4, 5, 6].map((numero) => [numero, creerSemestre()]));
+  // Un relevé réduit à ce que regarde reconnaitreAnnee.
+  const releve = (parcours, ...semestres) => ({
+    parcours,
+    semestres: semestres.map(([numero, ...codes]) => ({ numero, elements: codes.map((code) => ({ code })) })),
+  });
+
+  test('année par les semestres, parcours écrit ou deviné par les codes', () => {
+    assert.deepEqual(reconnaitreAnnee(referentiel, releve(null, [1], [2])), { annee: 1, parcours: 'commun' });
+    assert.deepEqual(reconnaitreAnnee(referentiel, releve('RA', [3])), { annee: 2, parcours: 'RA' });
+    assert.deepEqual(reconnaitreAnnee(referentiel, releve(null, [3], [4, 'R4.A.10'])), { annee: 2, parcours: 'RA' });
+    assert.deepEqual(reconnaitreAnnee(referentiel, releve(null, [5, 'R5.B.04'])), { annee: 3, parcours: 'DACS' });
+  });
+
+  test('au moindre doute : null (mêmes codes dans les deux parcours, deux années, aucun semestre)', () => {
+    assert.equal(reconnaitreAnnee(referentiel, releve(null, [3, 'R3.01'])), null);
+    assert.equal(reconnaitreAnnee(referentiel, releve('DACS', [3], [5])), null);
+    assert.equal(reconnaitreAnnee(referentiel, releve('DACS')), null);
+  });
+
+  test('même résultat qu’en choisissant d’abord son année', () => {
+    const lu = fixture('releve-but3.json');
+    const sansChoix = preparerReleveComplet(referentiel, vides(), lu, fabriqueIds());
+    assert.deepEqual(sansChoix.annee, { annee: 3, parcours: 'DACS' });
+    assert.match(sansChoix.rapport.compris[0], /3e année, parcours DACS : reconnue/);
+
+    const ids = fabriqueIds();
+    const choisis = { ...vides(), ...creerSemestresAnnee(referentiel, 3, 'DACS', ids) };
+    const avecChoix = preparerReleveComplet(referentiel, choisis, lu, ids);
+    assert.equal(avecChoix.annee, null);
+    const resume = (semestre) =>
+      semestre.elements.map((e) => [e.code, Object.values(e.coefs), e.evaluations.map((v) => [v.note, v.coef])]);
+    assert.deepEqual(resume(sansChoix.semestres[5]), resume(avecChoix.semestres[5]));
+  });
+
+  test('des coefficients déjà saisis ne sont pas remplacés', () => {
+    const ids = fabriqueIds();
+    const saisie = { ...vides(), ...creerSemestresAnnee(referentiel, 3, 'DACS', ids) };
+    const element = ligne(saisie[5], 'R5.B.04');
+    const [ue] = Object.keys(element.coefs);
+    element.coefs[ue] = '99';
+    const { semestres } = preparerReleveComplet(referentiel, saisie, fixture('releve-but3.json'), ids);
+    assert.equal(ligne(semestres[5], 'R5.B.04').coefs[ue], '99');
+  });
+
+  test('mauvais parcours déjà choisi : signalé', () => {
+    const ids = fabriqueIds();
+    const saisie = { ...vides(), ...creerSemestresAnnee(referentiel, 3, 'RA', ids) };
+    const { rapport } = preparerReleveComplet(referentiel, saisie, fixture('releve-but3.json'), ids);
+    assert.match(rapport.aVerifier[0], /parcours DACS.*autre parcours/);
+  });
+
+  test('portfolio du S5, sans coefficient ni évaluation : rien à compléter', () => {
+    const lu = {
+      parcours: 'DACS', competences: [],
+      semestres: [{ numero: 5, malus: null, ues: [], elements: [
+        { type: 'portfolio', code: null, libelle: 'Portfolio', ue: 'UE5.1', officiel: { moyenne: null, resultat: null }, evaluations: [], matieres: [] },
+      ] }],
+      rapport: { lignesNonLues: 0, ignore: [], aVerifier: [], coefsInconnus: [], erreurs: [] },
+    };
+    const { semestres, rapport } = preparerReleveComplet(referentiel, vides(), lu, fabriqueIds());
+    assert.deepEqual(rapport.aCompleter, []);
+    assert.ok(!semestres[5].elements.some((e) => e.code === 'Portfolio'));
+  });
+});
+
+describe('coefficients recopiés à la main depuis les PDF', () => {
+  // Indépendant de l'analyseur : il a généré le référentiel, il ne peut pas
+  // se contrôler lui-même.
+  test('S5 et S6 du parcours DACS, UE par UE', () => {
+    const [s5, s6] = referentiel.annees[3].DACS.semestres;
+    const parUe = (semestre, ue) =>
+      Object.fromEntries(semestre.lignes.filter((l) => l.coefs[ue]).map((l) => [l.code.replace(/\s/g, ''), l.coefs[ue]]));
+    assert.deepEqual(parUe(s5, 'UE5.1'), { 'SAE5.B.01': 50, 'R5.B.04': 10, 'R5.B.05': 12, 'R5.B.06': 10, 'R5.B.07': 10, 'R5.B.12': 8 });
+    assert.deepEqual(parUe(s5, 'UE5.3'), { 'SAE5.B.01': 50, 'R5.B.04': 2, 'R5.B.06': 10, 'R5.B.07': 4, 'R5.B.08': 13, 'R5.B.09': 10, 'R5.B.10': 7, 'R5.B.11': 2, 'R5.B.12': 2 });
+    assert.deepEqual(parUe(s5, 'UE5.6'), { 'SAE5.B.01': 50, 'R5.B.01': 8, 'R5.B.02': 6, 'R5.B.03': 16, 'R5.B.05': 2, 'R5.B.11': 6, 'R5.B.12': 12 });
+    assert.deepEqual(parUe(s6, 'UE6.1'), { 'SAE6.B.01': 10, PORTFOLIO: 5, 'S6.STAGE': 45, 'R6.B.05': 25, 'R6.B.06': 15 });
+    assert.deepEqual(parUe(s6, 'UE6.6'), { 'SAE6.B.01': 10, PORTFOLIO: 5, 'S6.STAGE': 45, 'R6.B.01': 12, 'R6.B.02': 12, 'R6.B.03': 8, 'R6.B.04': 8 });
   });
 });

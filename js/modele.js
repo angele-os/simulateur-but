@@ -210,6 +210,49 @@ function evaluationsDuModele(modele) {
   ];
 }
 
+/**
+ * Part d'une UE déjà notée, de 0 à 1. Chaque ligne pèse son coefficient ;
+ * une ligne notée à moitié (en coefficients d'évaluations) compte à moitié.
+ */
+export function partNotee(modele) {
+  const lignes = [...modele.poleSae.parties, ...modele.poleRessources.ressources];
+  const total = lignes.reduce((somme, ligne) => somme + ligne.coef, 0);
+  if (total === 0) return 0;
+
+  let notee = 0;
+  for (const ligne of lignes) {
+    const connues = ligne.evaluations.filter((evaluation) => evaluation.coef !== null);
+    const coefTotal = connues.reduce((somme, evaluation) => somme + evaluation.coef, 0);
+    const coefNote = connues.filter((e) => e.note !== null).reduce((somme, e) => somme + e.coef, 0);
+    if (coefTotal > 0) notee += (ligne.coef * coefNote) / coefTotal;
+  }
+  return notee / total;
+}
+
+/**
+ * Copie de l'UE où chaque ligne sans AUCUNE évaluation (SAE pas encore
+ * rendue, matière pas encore commencée) reçoit une évaluation « à venir ».
+ * Le relevé ne montre une évaluation qu'une fois publiée : sans cela, la
+ * note à viser oublierait tout ce qui n'y est pas encore.
+ *
+ * @returns {{ modele: object, ajoutees: number }}
+ */
+function avecLignesAVenir(modele) {
+  let ajoutees = 0;
+  const completer = (lignes) =>
+    lignes.map((ligne) => {
+      if (ligne.evaluations.length > 0) return ligne;
+      ajoutees++;
+      return { ...ligne, evaluations: [{ id: null, libelle: 'À venir', note: null, coef: 1 }] };
+    });
+  const complet = {
+    ...modele,
+    poleSae: { ...modele.poleSae, parties: completer(modele.poleSae.parties) },
+    poleRessources: { ...modele.poleRessources, ressources: completer(modele.poleRessources.ressources) },
+  };
+  return { modele: complet, ajoutees };
+}
+
 /* ==================== Résultats ==================== */
 
 /**
@@ -248,6 +291,11 @@ export function analyserSemestre(semestre, numeroSemestre, texteCible) {
     //    Celles dont le coef est inconnu ne peuvent pas compter : on les écarte.
     const restantes = evaluations.filter((e) => e.note === null && e.coef !== null);
 
+    // 4. La même question en comptant aussi les lignes sans évaluation : quelle
+    //    moyenne faut-il sur TOUT ce qui reste ?
+    const prevu = avecLignesAVenir(modele);
+    const reste = evaluationsDuModele(prevu.modele).filter((e) => e.note === null && e.coef !== null);
+
     return {
       id: ue.id,
       numero: ue.numero,
@@ -256,12 +304,15 @@ export function analyserSemestre(semestre, numeroSemestre, texteCible) {
       poidsSae: modele.poleSae.poids,
       poidsRessources: modele.poleRessources.poids,
       ...resultat,
+      partNotee: partNotee(modele),
+      lignesAVenir: prevu.ajoutees,
+      aViserReste: prevu.ajoutees > 0 ? noteAViser(prevu.modele, reste, cible, malus) : null,
       restantes: restantes.length,
       aViser: restantes.length > 0 ? noteAViser(modele, restantes, cible, malus) : null,
     };
   });
 
-  // 4. Moyenne de chaque ressource et de chaque partie SAE.
+  // 5. Moyenne de chaque ressource et de chaque partie SAE.
   const elements = semestre.elements.map((element) => ({
     id: element.id,
     type: element.type,

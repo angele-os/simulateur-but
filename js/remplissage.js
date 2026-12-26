@@ -554,10 +554,19 @@ function remplirReleve(ancien, releve, nouvelId, { remplaces, rapport }) {
   const nonNotees = evaluations.filter((evaluation) => evaluation.note === '').length;
   rapport.compris.push(
     `S${n} : ${nombreDe(ressources, 'ressource', 'ressources')} et ${nombreDe(touchees.length - ressources, 'partie', 'parties')} du pôle SAE ; ` +
-      `${nombreDe(evaluations.length, 'évaluation', 'évaluations')}, dont ${nombreDe(nonNotees, 'pas encore notée', 'pas encore notées')}. ` +
+      `${resumeEvaluations(evaluations.length, nonNotees)}. ` +
       `Malus : ${malus || 'aucun'}.`,
   );
   return semestre;
+}
+
+// « aucune évaluation pour l'instant », « 3 évaluations, toutes notées »,
+// « 3 évaluations, dont 1 pas encore notée ».
+function resumeEvaluations(total, nonNotees) {
+  if (total === 0) return 'aucune évaluation pour l’instant';
+  const nombre = nombreDe(total, 'évaluation', 'évaluations');
+  if (nonNotees === 0) return total === 1 ? `${nombre}, notée` : `${nombre}, toutes notées`;
+  return `${nombre}, dont ${nombreDe(nonNotees, 'pas encore notée', 'pas encore notées')}`;
 }
 
 /**
@@ -642,6 +651,14 @@ function placerDansLigne(element, evaluations, contexte) {
   const { semestre, n, nouvelId, rapport } = contexte;
   const code = codeDuReleve(element);
   let ligne = ligneOrdinaire(semestre, [code]);
+
+  // Portfolio, stage ou SAE absent du tableau et sans aucune évaluation (le
+  // portfolio du S5, « non évalué ce semestre ») : rien à garder, rien à
+  // réclamer. S'il a une évaluation, il est gardé et signalé, comme avant.
+  if (!ligne && contexte.avecTableau && element.type !== 'ressource' && evaluations.length === 0) {
+    rapport.ignores.push(`S${n} · ${code} : ni coefficient ni évaluation ce semestre, la ligne n’est pas créée.`);
+    return null;
+  }
   if (!ligne) {
     const type = element.type === 'ressource' ? 'ressource' : 'sae';
     // Le portfolio et le stage n'ont que leur nom : pas d'intitulé en plus.

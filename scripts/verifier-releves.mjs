@@ -3,8 +3,9 @@
 //
 // Pour chaque relevé, il fait exactement ce que fait l'app :
 //   1. lecture du PDF (elementsDeLaPage, comme js/lecture-pdf.js) ;
-//   2. choix de l'année et du parcours dans le référentiel (js/choix-annee.js) ;
-//   3. import du relevé (importerNotes, puis preparerImportReleve) ;
+//   2. analyse du relevé (importerNotes) ;
+//   3. année et parcours reconnus, coefficients officiels ajoutés, puis
+//      relevé importé (preparerReleveComplet, de js/choix-annee.js) ;
 //   4. calcul de toutes les moyennes (js/modele.js, qui appelle js/calcul.js) ;
 // puis il affiche, pour chaque pôle, chaque UE et chaque compétence, la
 // moyenne calculée, la moyenne officielle du relevé et l'écart.
@@ -25,8 +26,8 @@ import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import referentiel from '../data/referentiel.js';
 import { elementsDeLaPage } from '../js/lecture-pdf.js';
 import { importerNotes, contientLigneDeTitres } from '../js/import-notes.js';
-import { preparerImportReleve, cleCode } from '../js/remplissage.js';
-import { parcoursDe, creerSemestresAnnee, semestresDe, nomAnnee } from '../js/choix-annee.js';
+import { cleCode } from '../js/remplissage.js';
+import { reconnaitreAnnee, preparerReleveComplet, semestresDe, nomAnnee } from '../js/choix-annee.js';
 import { creerSemestre, analyserSemestre, competencesAnnee, comparerOfficiel, ECART_SIGNALE } from '../js/modele.js';
 
 const dossier = new URL('../prive/', import.meta.url);
@@ -58,24 +59,6 @@ async function lirePdf(url) {
   } finally {
     await tache.destroy();
   }
-}
-
-/**
- * Le parcours du relevé : celui du référentiel dont les codes correspondent
- * au plus grand nombre de lignes du relevé (R4.B.10 → DACS, R4.A.10 → RA).
- */
-function devinerParcours(annee, releve) {
-  const codesReleve = new Set(
-    releve.semestres.flatMap((s) => s.elements.map((e) => e.code).filter(Boolean)).map(cleCode),
-  );
-  const scores = parcoursDe(referentiel, annee).map((parcours) => {
-    const codes = referentiel.annees[annee][parcours].semestres.flatMap((s) =>
-      s.lignes.flatMap((ligne) => [ligne.code, ...ligne.alias]),
-    );
-    return { parcours, score: new Set(codes.map(cleCode).filter((cle) => codesReleve.has(cle))).size };
-  });
-  scores.sort((a, b) => b.score - a.score);
-  return { parcours: scores[0].parcours, scores };
 }
 
 // ---------- Mise en forme ----------
@@ -118,6 +101,7 @@ if (releves.length === 0) {
 }
 
 let ecartsSignales = 0;
+let nonVerifies = 0;
 for (const [index, { fichier, elements }] of releves.entries()) {
   // 1. Analyse du relevé.
   const releve = importerNotes(elements);
@@ -127,19 +111,21 @@ for (const [index, { fichier, elements }] of releves.entries()) {
     continue;
   }
 
-  // 2. Année (d'après le premier semestre) et parcours (d'après les codes).
-  const annee = Math.ceil(releve.semestres[0].numero / 2);
-  const { parcours, scores } = devinerParcours(annee, releve);
-  console.log(
-    `${nomAnnee(annee)} année, parcours ${parcours} ` +
-      `(codes reconnus : ${scores.map((s) => `${s.parcours} ${s.score}`).join(', ')})`,
-  );
+  // 2. Année et parcours, reconnus comme dans l'app. Un seul des deux
+  //    parcours de l'IUT écrit dans le relevé, ou ses codes, suffisent.
+  const reconnue = reconnaitreAnnee(referentiel, releve);
+  if (reconnue === null) {
+    console.log('  Année ou parcours non reconnus : relevé non vérifié.');
+    nonVerifies++;
+    continue;
+  }
+  const { annee, parcours } = reconnue;
+  console.log(`${nomAnnee(annee)} année, parcours ${parcours}`);
 
-  // 3. Les semestres de l'année, comme le bouton « Créer mes semestres »,
-  //    puis l'import du relevé, comme le bouton « Importer mon relevé ».
+  // 3. L'import du relevé dans une saisie vide, comme le bouton « Importer
+  //    mon relevé » : les coefficients officiels sont ajoutés avant.
   const saisie = Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [n, creerSemestre()]));
-  Object.assign(saisie, creerSemestresAnnee(referentiel, annee, parcours, nouvelId));
-  const proposition = preparerImportReleve(saisie, releve, nouvelId);
+  const proposition = preparerReleveComplet(referentiel, saisie, releve, nouvelId);
   Object.assign(saisie, proposition.semestres);
   const { officiels, rapport } = proposition;
 
@@ -209,3 +195,7 @@ for (const [index, { fichier, elements }] of releves.entries()) {
 }
 
 console.log(`\n${ecartsSignales} écart(s) de plus de ${String(ECART_SIGNALE).replace('.', ',')} (pôles, UE et compétences).`);
+if (nonVerifies > 0) {
+  console.error(`${nonVerifies} relevé(s) non vérifié(s).`);
+  process.exitCode = 1;
+}

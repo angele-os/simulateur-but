@@ -92,7 +92,7 @@ Les cinq tableaux de l'IUT (BUT1 tronc commun, BUT2 et BUT3 en parcours RA et DA
 ### Colonnes
 `Code` · `Libellé` · `Session 1` (la note) · `Session 2` · `Résultat` (ADM, V, V/COR) · `Rang`.
 
-On repère leurs positions grâce à la ligne d'en-tête « Code Libellé Session 1 Session 2 Résultat Rang ». **La colonne « Session 2 » est toujours présente**, le plus souvent vide. On ne la signale que si elle contient **au moins une note** : ces notes ne sont pas importées.
+On repère leurs positions grâce à la ligne d'en-tête « Code Libellé Session 1 Session 2 Résultat Rang ». **Fin 2026, l'ordre a changé** : `Session 1` · `Résultat` · `Session 2` · `Résultat` · `Rang`, avec deux colonnes « Résultat ». La seconde a sa propre place, mais n'est pas importée : sans cela, un `ADM` passerait pour une note de la session 2. **La colonne « Session 2 » est toujours présente**, le plus souvent vide. On ne la signale que si elle contient **au moins une note** : ces notes ne sont pas importées.
 
 Les codes, comme `3JXH2M01E1`, sont des identifiants internes. On ne s'en sert que comme identifiant, sans jamais déduire quoi que ce soit de leur contenu.
 
@@ -118,14 +118,17 @@ Les niveaux observés, du plus à gauche au plus à droite :
 | `SAE 3.01 …`, `Portfolio`, `Stage` | Parties du pôle SAE |
 | `… - coef 2`, `… - Coef 3` | Évaluation. Le coefficient est **dans le libellé** : on le cherche sans tenir compte des majuscules |
 | `… - Coef ??` | Coefficient inconnu : **on le demande à l'utilisateur**, sans le deviner. **Exception** : si c'est la **seule** évaluation de sa ligne, et qu'elle est notée, le coefficient ne change pas la moyenne (elle vaut la note). On met alors 1, et on le dit dans le rapport. Dès qu'il y a une autre évaluation, même pas encore notée, on le demande |
+| `Activité en entreprise` | Au S6, le stage ou l'alternance (`S6.STAGE` dans le tableau, coef 45) |
+| `Stage optionnel` | Absent des tableaux : écarté s'il est vide, signalé s'il est noté |
 | `Mati 1 Anglais` | Niveau intermédiaire, entre une ressource (Langues) et ses évaluations |
 | `Malus absences injustifiées …` | Valeur à retrancher (par exemple `0.05`). Elle peut être vide ou à 0 |
-| `… - Coef 1` avec `ABJ` comme note | Absence justifiée : l'évaluation est **neutralisée** par l'IUT. Elle n'est pas importée (c'est signalé), ce qui donne le même calcul |
+| `… - Coef 1` avec `ABJ` comme note | Absence justifiée : l'évaluation est **neutralisée** par l'IUT. Elle n'est pas importée (c'est dit dans « Écarté volontairement »), ce qui donne le même calcul |
 
 ### Pièges
 - **Une ressource n'apparaît qu'une seule fois**, sous le pôle de la **première** UE où elle compte. Pour savoir dans quelles autres UE elle compte, et avec quel poids, il faut le **tableau des coefficients**.
 - **Au S3, les évaluations de la SAE sont rangées par UE** dans leur libellé : `Sae UE 3.2 : MVP - Coef 2`. On trouve aussi des variantes comme `UE 3.03` (qui veut dire 3.3) ou `UE 3.6 DACS : …`.
 - **Au S4 et au S6, le pôle SAE est formé de parties** : SAE, portfolio et stage. Elles sont pondérées par le tableau (`S4.01`, `S4.PF`, `S4.MP`).
+- **Une évaluation n'apparaît souvent qu'une fois publiée.** Le relevé de fin 2026 n'a par exemple aucune ligne sous la SAE. L'app affiche donc la part de l'UE déjà notée, et la moyenne à obtenir sur tout le reste. Un numéro sauté (« Note 1 », « Note 3 ») est signalé.
 - **Une note vide veut dire « pas encore notée ».** On garde l'évaluation, mais elle ne compte pas. En début d'année, le relevé ne contient que la structure, sans aucune note.
 - **Une ressource peut n'avoir aucune évaluation détaillée**, par exemple `R4.03 … 15` sans aucune ligne dessous. Sans évaluation, elle n'aurait pas de note et ne compterait pas. Si une ressource ou une partie SAE a une moyenne officielle mais **aucune évaluation** (matières comprises), on crée une évaluation **« Moyenne du relevé »** avec cette note et **coef 1**, et on le signale dans le rapport. Ce contrôle se fait à la fin de la lecture, après la fusion des lignes doublées.
 - **Au BUT3, une ressource peut être écrite sur deux lignes**, au même retrait : `R5.B.04 Programmation système` puis `R5.B.04 Programmation système FI`. C'est le même élément (même code) : on les **fusionne**.
@@ -165,6 +168,9 @@ Pour une UE et une évaluation pas encore notée, on calcule la **note minimale*
 - la cible est déjà atteinte ;
 - la cible est impossible, même avec 20 ;
 - plusieurs évaluations restent à passer : on suppose alors la même note partout.
+
+### Reconnaître l'année et le parcours
+L'année vient des semestres du relevé. Le parcours est écrit sur la ligne du diplôme (`PT DACS`) ou du semestre (`BUT 3 INFO DACS FI`) ; sinon, on compare les codes à ceux du référentiel (`R4.B.10` → DACS). Au moindre doute, on ne choisit pas. Les coefficients officiels sont ajoutés seulement aux semestres qui n'en ont aucun.
 
 ---
 
