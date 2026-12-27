@@ -44,8 +44,8 @@ import {
 } from './edition.js';
 import { importerCoefficients } from './import-coefficients.js';
 import { importerNotes } from './import-notes.js';
-import { preparerImportCoefficients, preparerImportReleve, messageConfirmation } from './remplissage.js';
-import { parcoursDe, semestresDe, nomAnnee, creerSemestresAnnee } from './choix-annee.js';
+import { preparerImportCoefficients, messageConfirmation } from './remplissage.js';
+import { parcoursDe, semestresDe, nomAnnee, creerSemestresAnnee, preparerReleveComplet } from './choix-annee.js';
 // Le référentiel des coefficients officiels (généré par scripts/generer-referentiel.mjs).
 import referentiel from '../data/referentiel.js';
 // lecture-pdf.js (et donc pdf.js) n'est chargé qu'au premier import, avec
@@ -329,8 +329,8 @@ function vueUe(ue, analyse, numero) {
   // 2. Pastilles : provisoire, repère.
   if (ue.moyenne !== null) {
     const etiquettes = creer('p', 'etiquettes');
-    if (ue.provisoire) {
-      etiquettes.append(creer('span', 'badge badge--provisoire', 'Provisoire : un pôle n’a pas encore de note'));
+    if (ue.provisoire || ue.partNotee < 0.9999) {
+      etiquettes.append(creer('span', 'badge badge--provisoire', `Provisoire : ${pourcent(ue.partNotee)} de l’UE notée`));
     }
     etiquettes.append(badgeRepere(ue.moyenne));
     carte.append(etiquettes);
@@ -379,7 +379,9 @@ function vueUe(ue, analyse, numero) {
   }
 
   // 6. Note à viser sur les évaluations restantes.
-  if (ue.aViser) {
+  if (ue.aViserReste) {
+    carte.append(creer('p', 'a-viser', texteAViserReste(ue, analyse.cible)));
+  } else if (ue.aViser) {
     carte.append(creer('p', 'a-viser', texteAViserUe(ue, analyse.cible)));
   }
   return carte;
@@ -506,6 +508,23 @@ function texteAViserEvaluation(resultats, cible) {
     }
   });
   return morceaux;
+}
+
+// Part d'une UE en pourcentage entier : jamais « 100 % » s'il reste une note.
+const pourcent = (part) => `${part >= 0.9999 ? 100 : Math.min(99, Math.round(part * 100))} %`;
+
+// Phrase de la note à viser quand des SAE ou des matières n'ont encore
+// aucune évaluation dans le relevé : on raisonne sur tout ce qui reste.
+function texteAViserReste(ue, cible) {
+  const reste = ue.partNotee === 0 ? 'Aucune note pour l’instant' : `Reste ${pourcent(1 - ue.partNotee)} de l’UE à noter`;
+  const { statut, note, moyenne } = ue.aViserReste;
+  if (statut === 'deja-atteinte') {
+    return `${reste} : ${texteCible(cible)} est déjà atteint, même avec 0 partout.`;
+  }
+  if (statut === 'impossible') {
+    return `${reste} : ${texteCible(cible)} est hors d’atteinte, même avec 20 partout (maximum ${formaterMoyenne(moyenne)}).`;
+  }
+  return `${reste} : il faut au moins ${formaterNoteAViser(note)} de moyenne sur ce reste pour atteindre ${texteCible(cible)}.`;
 }
 
 // Phrase de la note à viser d'une UE (toutes les évaluations restantes).
@@ -1186,7 +1205,8 @@ const IMPORTS = {
     bouton: document.getElementById('btn-import-releve'),
     fichier: document.getElementById('fichier-releve'),
     analyser: importerNotes,
-    preparer: preparerImportReleve,
+    // Les coefficients officiels de l'année sont ajoutés s'ils manquent.
+    preparer: (semestres, releve, ids) => preparerReleveComplet(referentiel, semestres, releve, ids),
     titre: 'Relevé de notes importé',
   },
 };
@@ -1237,6 +1257,9 @@ async function importerFichier(sorte, fichier) {
     if (proposition.officiels) {
       Object.assign(etat.officiels.ues, proposition.officiels.ues);
       Object.assign(etat.officiels.competences, proposition.officiels.competences);
+    }
+    if (proposition.annee) {
+      cocherAnnee(proposition.annee);
     }
 
     // 6. On montre le premier semestre importé (sauf si on y est déjà), puis le rapport.
@@ -1437,6 +1460,17 @@ const valeurCochee = (nom) => formAnnee.elements[nom].value;
 function afficherChoixParcours() {
   const annee = Number(valeurCochee('annee'));
   choixParcours.hidden = annee !== 0 && parcoursDe(referentiel, annee).length <= 1;
+}
+
+// Coche l'année et le parcours reconnus dans un relevé, et efface les erreurs.
+function cocherAnnee({ annee, parcours }) {
+  formAnnee.elements.annee.value = String(annee);
+  if (parcours !== 'commun') {
+    formAnnee.elements.parcours.value = parcours;
+  }
+  afficherChoixParcours();
+  signalerChoix(choixAnnee, null);
+  signalerChoix(choixParcours, null);
 }
 
 // Affiche (ou efface) le message d'erreur d'un groupe de choix.

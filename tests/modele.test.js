@@ -233,6 +233,35 @@ describe('analyserSemestre', () => {
     assert.ok(note > 2.6 && note <= 2.67, `${note}`);
   });
 
+  test('part notée et note à viser quand la SAE n’a encore aucune évaluation', () => {
+    // Inventé : R9 (coef 50) à 12, SAE (coef 50) sans évaluation.
+    // Il faut (50×12 + 50×n) / 100 ≥ 10, donc n ≥ 8.
+    const semestre = {
+      malus: '',
+      ues: [creerUe('u1', 1)],
+      elements: [
+        element('r', 'ressource', 'R5.01', { u1: '50' }, [ev('a', '12', '1')]),
+        element('s', 'sae', 'SAE5.01', { u1: '50' }, []),
+      ],
+    };
+    const [ue] = analyserSemestre(semestre, 5, '').ues;
+    assert.equal(ue.partNotee, 0.5);
+    assert.equal(ue.lignesAVenir, 1);
+    assert.deepEqual([ue.aViserReste.statut, ue.aViserReste.note], ['possible', 7.999]);
+    assert.equal(ue.moyenne, 12); // la moyenne affichée ne change pas
+  });
+
+  test('ligne notée à moitié : elle compte à moitié dans la part notée', () => {
+    const semestre = {
+      malus: '',
+      ues: [creerUe('u1', 1)],
+      elements: [element('r', 'ressource', 'R5.01', { u1: '100' }, [ev('a', '12', '1'), ev('b', '', '3')])],
+    };
+    const [ue] = analyserSemestre(semestre, 5, '').ues;
+    assert.equal(ue.partNotee, 0.25);
+    assert.equal(ue.aViserReste, null);
+  });
+
   test('UE sans aucune ligne : pas de moyenne, provisoire, rien à viser', () => {
     const semestre = { ...creerSemestre(), ues: [creerUe('u1', 1)] };
     const [ue] = analyserSemestre(semestre, 1, '').ues;

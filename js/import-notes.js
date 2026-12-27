@@ -54,13 +54,18 @@ const MOTIFS_LEGENDE = [
   /^signification\s+des\s+codes\b/i,
 ];
 
+const MOTIF_TITRE_RESULTAT = /^r[ée]sultats?$/i;
 // Titres des colonnes de valeurs. « Code » et « Libellé » sont traités à part.
 const TITRES_VALEURS = [
   { nom: 'session1', motif: /^session\s*1$/i },
   { nom: 'session2', motif: /^session\s*2$/i },
-  { nom: 'resultat', motif: /^r[ée]sultats?$/i },
+  { nom: 'resultat', motif: MOTIF_TITRE_RESULTAT },
   { nom: 'rang', motif: /^rang$/i },
 ];
+// Fin 2026, le relevé a DEUX colonnes « Résultat » : une après chaque session.
+// La seconde n'est pas importée, mais il faut connaître sa place : sinon, son
+// texte (« ADM ») serait pris pour une note de la session 2.
+const NOM_SECOND_RESULTAT = 'resultat2';
 const MOTIF_TITRE_LIBELLE = /^libell[ée]s?$/i;
 
 // Coefficient d'une évaluation, à la FIN du libellé : « … - coef 2 »,
@@ -91,7 +96,12 @@ const TYPES_DE_LIGNES = [
   { type: 'ressource', motif: /^(R\d\.(?:[A-Z]\.)?\d{2})\b\s*(.*)$/ }, // R3.01, R4.B.10
   { type: 'sae', motif: /^(SA[EÉ]\s?\d\.(?:[A-Z]\.)?\d{2})\b\s*(.*)$/i }, // SAE 3.01
   { type: 'portfolio', motif: /^portfolio\b/i },
-  { type: 'stage', motif: /^stage\b/i },
+  // « Stage optionnel » (S6) : les tableaux ne lui donnent aucun coefficient.
+  // Il ne doit pas se mélanger au vrai stage, qui en a un gros.
+  { type: 'stageOptionnel', motif: /^stage\s+optionnel\b/i },
+  // Au S6, la ligne « Stage / alternance Entreprise » du tableau s'appelle
+  // « Activité en entreprise » dans le relevé.
+  { type: 'stage', motif: /^(?:stage|activit[ée]s?\s+en\s+entreprise)\b/i },
   { type: 'matiere', motif: /^mati(?:[èe]re)?\.?\s*\d+\b/i }, // « Mati 1 Anglais »
 ];
 
@@ -99,11 +109,22 @@ const TYPES_DE_LIGNES = [
 // officielle, sans évaluation détaillée.
 const LIBELLE_MOYENNE_RELEVE = 'Moyenne du relevé';
 
+// Absence justifiée : l'IUT neutralise l'évaluation. Elle ne comptera jamais.
+const MOTIF_NEUTRALISEE = /^ABJ$/i;
+
+// Parcours écrit sur la ligne du diplôme (« B3 - Informatique PT DACS (FI) »)
+// ou du semestre (« Semestre 5 BUT 3 INFO DACS FI »).
+const MOTIF_PARCOURS = /\b(DACS|RA)\b/;
+
+// Numéro d'une évaluation : « Réseaux : Note 3 - coef 1 » → « Réseaux : » et 3.
+const MOTIF_NUMERO_NOTE = /^(.*?)\bnote\s+(\d{1,2})\b/i;
+
 /**
  * Analyse un relevé « Détail des notes ».
  *
  * @param {{ texte: string, x: number, y: number, taille: number, largeur: number, page: number }[]} elements
  * @returns {{
+ *   parcours: string|null,         // « DACS » ou « RA », si le relevé l'écrit
  *   competences: { code: string, libelle: string, officiel: { moyenne: number|null, resultat: string|null } }[],
  *   semestres: {
  *     numero: number, libelle: string,
@@ -142,7 +163,7 @@ const LIBELLE_MOYENNE_RELEVE = 'Moyenne du relevé';
  */
 export function importerNotes(elements) {
   const rapport = { lignesNonLues: 0, ignore: [], aVerifier: [], coefsInconnus: [], erreurs: [] };
-  const resultat = { competences: [], semestres: [] };
+  const resultat = { parcours: null, competences: [], semestres: [] };
 
   // 1. On écarte les lettres du filigrane AVANT tout le reste : sinon elles
   //    se collent aux notes (« F17.833 ») ou coupent une ligne en deux.
@@ -298,6 +319,14 @@ function lireColonnes(ligne) {
       valeurs.push({ nom, debut: titre.x, centre: titre.x + titre.largeur / 2 });
     }
   }
+  const [, secondResultat] = ligne.elements.filter((element) => MOTIF_TITRE_RESULTAT.test(element.texte));
+  if (secondResultat) {
+    valeurs.push({
+      nom: NOM_SECOND_RESULTAT,
+      debut: secondResultat.x,
+      centre: secondResultat.x + secondResultat.largeur / 2,
+    });
+  }
 
   return {
     libelle: titreLibelle.x,
@@ -315,7 +344,7 @@ function lireColonnes(ligne) {
  *             session1: string|null, session2: string|null, resultat: string|null }}
  */
 function decouperRangee(ligne, colonnes) {
-  const morceaux = { libelle: [], session1: [], session2: [], resultat: [], rang: [] };
+  const morceaux = { libelle: [], session1: [], session2: [], resultat: [], [NOM_SECOND_RESULTAT]: [], rang: [] };
 
   for (const element of ligne.elements) {
     // 1. Colonne « Code » : identifiant interne, on ne s'en sert pas.
@@ -446,7 +475,9 @@ function interpreter(noeud, contexte, resultat, rapport) {
     // Ligne du diplôme (« B2 - Informatique PT DACS (FI) ») : rien à
     // importer, rien à signaler. Les lignes qu'elle contient (si elle est
     // plus à gauche que les autres) sont lues normalement, à l'étape 11.
+    // On y lit seulement le parcours.
     case 'diplome':
+      resultat.parcours ??= lireParcours(noeud.libelle);
       break;
 
     // 2. Compétence de l'année : seule sa moyenne officielle est gardée.
@@ -461,6 +492,7 @@ function interpreter(noeud, contexte, resultat, rapport) {
     // 3. Semestre : tout ce qui suit lui appartient, jusqu'au prochain.
     case 'semestre': {
       const numero = Number(trouve[1]);
+      resultat.parcours ??= lireParcours(noeud.libelle);
       // Semestre déjà vu (titre répété) : on le continue.
       let nouveau = resultat.semestres.find((candidat) => candidat.numero === numero);
       if (!nouveau) {
@@ -534,6 +566,17 @@ function interpreter(noeud, contexte, resultat, rapport) {
       contexteEnfants = { semestre, ue, element: trouveOuCree };
       break;
     }
+
+    // Stage optionnel : vide, on l'écarte ; noté, on le signale.
+    case 'stageOptionnel':
+      if (contientUneValeur(noeud)) {
+        aVerifier(
+          `« ${noeud.libelle} » : ce stage est noté, mais les tableaux ne lui donnent aucun coefficient. Il n’est pas importé.`,
+        );
+      } else {
+        ignorerSousArbre(noeud, 'stage optionnel, sans coefficient ni note', rapport);
+      }
+      return;
 
     // 8. Matière (« Mati 1 Anglais ») : un niveau entre une ressource et ses évaluations.
     case 'matiere': {
@@ -673,7 +716,18 @@ function ajouterEvaluation(noeud, lu, { semestre, element, matiere }, rapport) {
     return;
   }
 
-  // 2. La note : vide = pas encore notée (null). L'évaluation est gardée.
+  // 2. Absence justifiée : l'évaluation est neutralisée. On ne la garde pas :
+  //    sans note, elle passerait pour une évaluation à venir (note à viser).
+  if (MOTIF_NEUTRALISEE.test(noeud.session1 ?? '')) {
+    rapport.ignore.push({
+      page: noeud.page,
+      texte: noeud.libelle,
+      raison: 'absence justifiée (ABJ) : évaluation neutralisée, elle ne compte pas',
+    });
+    return;
+  }
+
+  // 3. La note : vide = pas encore notée (null). L'évaluation est gardée.
   const evaluation = {
     libelle: noeud.libelle,
     note: lireValeur(noeud.session1, noeud, rapport),
@@ -682,7 +736,7 @@ function ajouterEvaluation(noeud, lu, { semestre, element, matiere }, rapport) {
   };
   (matiere ?? element).evaluations.push(evaluation);
 
-  // 3. Coefficient inconnu : on ne le devine pas, on le demandera.
+  // 4. Coefficient inconnu : on ne le devine pas, on le demandera.
   if (lu.coef === null) {
     rapport.coefsInconnus.push({
       page: noeud.page,
@@ -693,7 +747,7 @@ function ajouterEvaluation(noeud, lu, { semestre, element, matiere }, rapport) {
     });
   }
 
-  // 4. Une évaluation ne devrait rien contenir.
+  // 5. Une évaluation ne devrait rien contenir.
   if (noeud.enfants.length > 0) {
     rapport.aVerifier.push({
       page: noeud.page,
@@ -720,6 +774,7 @@ function terminerSemestre(semestre, rapport) {
   for (const element of semestre.elements) {
     reprendreMoyenneOfficielle(element, rapport);
     controlerUeManquantes(element, rapport);
+    controlerNumeros(element, rapport);
   }
   controlerUeCitees(semestre, rapport);
 }
@@ -769,6 +824,38 @@ function controlerUeManquantes(element, rapport) {
   }
 }
 
+/**
+ * Évaluations numérotées avec un trou : « Note 1 » et « Note 3 », mais pas de
+ * « Note 2 ». Elle est peut-être publiée plus tard : la moyenne peut changer.
+ */
+function controlerNumeros(element, rapport) {
+  // 1. Les numéros lus, rangés par début de libellé (« Réseaux : »).
+  const parDebut = new Map();
+  for (const { libelle } of evaluationsDe(element)) {
+    const trouve = MOTIF_NUMERO_NOTE.exec(libelle);
+    if (trouve) {
+      const numeros = parDebut.get(trouve[1]) ?? new Set();
+      parDebut.set(trouve[1], numeros.add(Number(trouve[2])));
+    }
+  }
+
+  // 2. Pour chaque série, les numéros manquants avant le dernier.
+  for (const numeros of parDebut.values()) {
+    const manquants = [];
+    for (let numero = 1; numero < Math.max(...numeros); numero++) {
+      if (!numeros.has(numero)) manquants.push(`Note ${numero}`);
+    }
+    if (manquants.length > 0) {
+      const plusieurs = manquants.length > 1;
+      rapport.aVerifier.push({
+        message:
+          `« ${element.code ?? element.libelle} » : ${manquants.join(', ')} ${plusieurs ? 'manquent' : 'manque'} dans le relevé. ` +
+          `Peut-être pas encore ${plusieurs ? 'publiées' : 'publiée'} : la moyenne peut changer.`,
+      });
+    }
+  }
+}
+
 // Une UE citée doit exister dans le semestre.
 function controlerUeCitees(semestre, rapport) {
   const codes = new Set(semestre.ues.map((ue) => ue.code));
@@ -800,6 +887,16 @@ function lireCoef(texte) {
 function lireUeCitee(libelle) {
   const trouve = MOTIF_UE_CITEE.exec(libelle);
   return trouve ? `UE${trouve[1]}.${trouve[2]}` : null;
+}
+
+// Parcours écrit dans un libellé : « DACS », « RA », ou null.
+function lireParcours(libelle) {
+  return MOTIF_PARCOURS.exec(libelle)?.[1] ?? null;
+}
+
+// Vrai si la ligne, ou une ligne qu'elle contient, a une valeur en session 1.
+function contientUneValeur(noeud) {
+  return noeud.session1 !== null || noeud.enfants.some(contientUneValeur);
 }
 
 // Écrit un nombre à la française : 14.5 → « 14,5 ».

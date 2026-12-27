@@ -33,7 +33,7 @@ C'est aussi un exercice de sécurité : l'outil manipule des **données personne
 #### Saisie et import
 
 - **Saisie manuelle** : elle fonctionne toujours, sans aucun import.
-- **Import du relevé « Détail des notes »** de l'ENT (PDF) : les notes et les coefficients des évaluations sont pré-remplis.
+- **Import du relevé « Détail des notes »** de l'ENT (PDF) : l'année et le parcours sont reconnus, les coefficients officiels ajoutés, et les notes remplies. Pas besoin de choisir son année avant.
 - **Import du tableau des coefficients** (PDF), si l'IUT en publie un nouveau.
 - Un import ne fait que **pré-remplir** : tout reste modifiable, ajoutable et supprimable.
 - Si l'import ne comprend pas une partie, il le dit, et **n'invente jamais de valeur** : un coefficient illisible (`Coef ??`) est demandé.
@@ -43,9 +43,10 @@ C'est aussi un exercice de sécurité : l'outil manipule des **données personne
 - Moyenne de chaque ressource et de chaque SAE, à partir des coefficients des évaluations.
 - **Pôle Ressources** et **pôle SAE** de chaque UE, puis **moyenne de l'UE**, avec le malus du semestre s'il y en a un.
 - **Moyenne de chaque compétence** sur l'année (par exemple UE3.1 et UE4.1 donnent la compétence 1).
-- UE **provisoire** quand un pôle n'a encore aucune note.
+- UE **provisoire** tant qu'il manque des notes, avec la **part de l'UE déjà notée**.
 - **Calculé et officiel côte à côte** quand le relevé donne la moyenne officielle, avec les écarts signalés.
 - **Note à viser** pour une évaluation pas encore passée : la note minimale pour que l'UE atteigne 10 (ou une autre cible). L'outil indique aussi quand la cible est déjà atteinte, ou impossible même avec 20.
+- **Moyenne à viser sur tout le reste** quand des épreuves ne sont pas encore dans le relevé, par exemple la SAE.
 
 ![Capture d'écran : note à viser pour un examen pas encore noté, avec une cible de 14 : 17,80 pour l'UE3.1, 13,25 pour l'UE3.5 et 8,90 pour l'UE3.6 (notes inventées)](docs/capture-note-a-viser.png)
 
@@ -89,7 +90,7 @@ Prérequis : Node.js 24 ou plus récent.
 git clone https://github.com/angele-os/simulateur-but.git
 cd simulateur-but
 npm ci        # installe exactement les versions du package-lock.json
-npm test      # lance les 249 tests
+npm test      # lance les 264 tests
 ```
 
 Pour ouvrir l'app, il faut un petit serveur web local (les modules JavaScript ne se chargent pas depuis un simple fichier), par exemple l'extension Live Server de VS Code.
@@ -126,12 +127,13 @@ Plain HTML, CSS and JavaScript, no framework. One dependency only: [pdf.js](http
 ### Highlights
 
 - **Official coefficients built in** for all three years and both specialisations (RA and DACS).
+- **One-click transcript import**: year, specialisation and official coefficients are detected from the PDF.
 - **Manual entry always works**; PDF import only pre-fills fields, and never guesses a value it cannot read.
 - **Calculated vs official** averages shown side by side; the rules reproduce **23 of 24 official averages** exactly on real transcripts.
 - **Privacy by design**: no network request (`connect-src 'none'`), no storage, the transcript header (name, student ID, email) is never read, and tests enforce each of these rules.
 - **Hardened against malicious PDFs**: size, page and time limits, `isEvalSupported: false` (CVE-2024-4367), parsing in a worker, strict CSP with Trusted Types.
 - **Plain, focused interface**: a white page and a single colour, the red ink of the grading pen. Each average is the level the ink settles at. Animations use no library and respect `prefers-reduced-motion`.
-- **249 tests**; the site is only deployed when they all pass. Threat model in [SECURITY.md](SECURITY.md).
+- **264 tests**; the site is only deployed when they all pass. Threat model in [SECURITY.md](SECURITY.md).
 
 ### Running the tests
 

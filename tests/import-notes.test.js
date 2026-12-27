@@ -710,3 +710,88 @@ describe('cas particuliers (relevés construits dans le test)', () => {
     assert.deepEqual(elements, copie);
   });
 });
+
+// ---------- Relevé de fin 2026 (structure observée, données inventées) ----------
+
+describe('relevé de BUT3, version de fin 2026', () => {
+  test('deux colonnes « Résultat » : la seconde n’est pas prise pour une note de session 2', () => {
+    const elements = releve([...DEBUT_S3, [5, 'TP - coef 1', { note: '12' }]]);
+    // On refait la ligne de titres : Session 1, Résultat, Session 2, Résultat, Rang.
+    const sansTitres = elements.filter((e) => e.y !== 800);
+    const titre = (texte, x) => ({ texte, x, y: 800, taille: 9, largeur: 40, page: 1 });
+    const libelle = elements.find((e) => e.y === 800 && /libell/i.test(e.texte));
+    const avec = [
+      libelle,
+      titre('Session 1', 400),
+      titre('Résultat', 450),
+      titre('Session 2', 500),
+      titre('Résultat', 550),
+      titre('Rang', 600),
+      ...sansTitres.filter((e) => !/^12$/.test(e.texte)),
+      { ...titre('12', 405), y: sansTitres.find((e) => e.texte === 'TP - coef 1').y, largeur: 10 },
+      { ...titre('ADM', 555), y: sansTitres.find((e) => e.texte.startsWith('R3.01')).y, largeur: 18 },
+    ];
+    const resultat = importerNotes(avec);
+    assert.deepEqual(messages(resultat), []);
+    const [r301] = resultat.semestres[0].elements;
+    assert.equal(r301.evaluations[0].note, 12);
+    assert.equal(r301.officiel.resultat, null);
+  });
+
+  test('« Activité en entreprise » est le stage ; « Stage optionnel », vide, est écarté', () => {
+    const resultat = importerNotes(
+      releve([
+        [1, 'Semestre 6 BUT 3 INFO DACS FI'],
+        [2, 'UE 6.1 Adapter (inventé)'],
+        [3, 'Pôle SAE UE 6.1'],
+        [4, 'Activité en entreprise', { note: '14' }],
+        [4, 'Stage optionnel'],
+      ]),
+    );
+    assert.deepEqual(resultat.semestres[0].elements.map((e) => [e.type, e.libelle, e.officiel.moyenne]), [
+      ['stage', 'Activité en entreprise', 14],
+    ]);
+    assert.ok(resultat.rapport.ignore.some((ligne) => ligne.texte === 'Stage optionnel'));
+  });
+
+  test('« Stage optionnel » noté : signalé, et jamais mélangé au vrai stage', () => {
+    const resultat = importerNotes(
+      releve([
+        [1, 'Semestre 6 BUT 3 INFO DACS FI'],
+        [2, 'UE 6.1 Adapter (inventé)'],
+        [3, 'Pôle SAE UE 6.1'],
+        [4, 'Stage optionnel', { note: '18' }],
+      ]),
+    );
+    assert.deepEqual(resultat.semestres[0].elements, []);
+    assert.match(messages(resultat)[0], /Stage optionnel.*aucun coefficient/);
+  });
+
+  test('absence justifiée (ABJ) : évaluation neutralisée, pas une note à venir', () => {
+    const resultat = importerNotes(
+      releve([...DEBUT_S3, [5, 'Examen - coef 1', { note: 'ABJ' }], [5, 'TP - coef 1', { note: '15' }]]),
+    );
+    assert.deepEqual(resultat.semestres[0].elements[0].evaluations.map((e) => e.libelle), ['TP - coef 1']);
+    assert.match(resultat.rapport.ignore[0].raison, /absence justifiée/);
+    assert.deepEqual(messages(resultat), []);
+  });
+
+  test('numéro sauté (Note 1, Note 3) : signalé ; série complète : rien', () => {
+    const troue = importerNotes(
+      releve([...DEBUT_S3, [5, 'Web : Note 1 - coef 1', { note: '12' }], [5, 'Web : Note 3 - coef 1', { note: '9' }]]),
+    );
+    assert.deepEqual(messages(troue), [
+      '« R3.01 » : Note 2 manque dans le relevé. Peut-être pas encore publiée : la moyenne peut changer.',
+    ]);
+    const complet = importerNotes(
+      releve([...DEBUT_S3, [5, 'Web : Note 1 - coef 1', { note: '12' }], [5, 'Web : Note 2 - coef 1', { note: '9' }]]),
+    );
+    assert.deepEqual(messages(complet), []);
+  });
+
+  test('parcours lu sur la ligne du diplôme ou du semestre, sinon null', () => {
+    assert.equal(importerNotes(releve([[1, 'B3 - Informatique PT RA (FI)'], [1, 'SEMESTRE 5 BUT']])).parcours, 'RA');
+    assert.equal(importerNotes(releve([[1, 'Semestre 5 BUT 3 INFO DACS FI']])).parcours, 'DACS');
+    assert.equal(importerNotes(releve(DEBUT_S3)).parcours, null);
+  });
+});

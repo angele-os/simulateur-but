@@ -1,6 +1,6 @@
 {
   "name": "simulateur-but",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Simulateur de moyennes du BUT Informatique (IUT de Metz) : UE, compétences, note à viser, import des PDF de l'ENT dans le navigateur.",
   "scripts": {
     "test": "node --test \"tests/**/*.test.js\"",
