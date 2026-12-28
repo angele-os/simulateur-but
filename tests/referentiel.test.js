@@ -12,9 +12,11 @@ import { cleCode } from '../js/remplissage.js';
 
 const referentiel = JSON.parse(readFileSync(new URL('../data/referentiel.json', import.meta.url), 'utf8'));
 
-// Tous les tableaux du référentiel : { annee, parcours, tableau }.
-const tableaux = Object.entries(referentiel.annees).flatMap(([annee, parcours]) =>
-  Object.entries(parcours).map(([nom, tableau]) => ({ annee: Number(annee), parcours: nom, tableau })),
+// Tous les tableaux du référentiel : { formation, annee, parcours, tableau }.
+const tableaux = Object.entries(referentiel.formations).flatMap(([formation, { annees }]) =>
+  Object.entries(annees).flatMap(([annee, parcours]) =>
+    Object.entries(parcours).map(([nom, tableau]) => ({ formation, annee: Number(annee), parcours: nom, tableau })),
+  ),
 );
 
 // Somme des coefficients d'une liste de lignes dans une UE, arrondie au
@@ -37,11 +39,14 @@ describe('référentiel des coefficients', () => {
 
   test('les années et les parcours attendus, avec leur document d’origine', () => {
     assert.deepEqual(
-      tableaux.map(({ annee, parcours }) => `${annee} ${parcours}`),
-      ['1 commun', '2 RA', '2 DACS', '3 RA', '3 DACS'],
+      tableaux.map(({ formation, annee, parcours }) => `${formation} ${annee} ${parcours}`),
+      [
+        'informatique 1 commun', 'informatique 2 RA', 'informatique 2 DACS', 'informatique 3 RA', 'informatique 3 DACS',
+        'gea 3 CG2P', 'gea 3 GC2F', 'gea 3 GEMA', 'gea 3 GPRH',
+      ],
     );
     for (const { tableau } of tableaux) {
-      assert.match(tableau.document.fichier, /\.pdf$/);
+      assert.match(tableau.document.fichier, /\.(?:pdf|xlsx)$/);
       assert.match(tableau.document.date, /^\d{4}-\d{2}-\d{2}$/);
     }
   });

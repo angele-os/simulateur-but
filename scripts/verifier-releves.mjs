@@ -27,7 +27,7 @@ import referentiel from '../data/referentiel.js';
 import { elementsDeLaPage } from '../js/lecture-pdf.js';
 import { importerNotes, contientLigneDeTitres } from '../js/import-notes.js';
 import { cleCode } from '../js/remplissage.js';
-import { reconnaitreAnnee, preparerReleveComplet, semestresDe, nomAnnee } from '../js/choix-annee.js';
+import { reconnaitreAnnee, preparerReleveComplet, semestresDe, nomChoix } from '../js/choix-annee.js';
 import { creerSemestre, analyserSemestre, competencesAnnee, comparerOfficiel, ECART_SIGNALE } from '../js/modele.js';
 
 const dossier = new URL('../prive/', import.meta.url);
@@ -113,19 +113,20 @@ for (const [index, { fichier, elements }] of releves.entries()) {
 
   // 2. Année et parcours, reconnus comme dans l'app. Un seul des deux
   //    parcours de l'IUT écrit dans le relevé, ou ses codes, suffisent.
-  const reconnue = reconnaitreAnnee(referentiel, releve);
+  const formation = referentiel.formations[releve.formation];
+  const reconnue = formation ? reconnaitreAnnee(formation, releve) : null;
   if (reconnue === null) {
-    console.log('  Année ou parcours non reconnus : relevé non vérifié.');
+    console.log('  Formation, année ou parcours non reconnus : relevé non vérifié.');
     nonVerifies++;
     continue;
   }
   const { annee, parcours } = reconnue;
-  console.log(`${nomAnnee(annee)} année, parcours ${parcours}`);
+  console.log(nomChoix(formation, annee, parcours));
 
   // 3. L'import du relevé dans une saisie vide, comme le bouton « Importer
   //    mon relevé » : les coefficients officiels sont ajoutés avant.
   const saisie = Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [n, creerSemestre()]));
-  const proposition = preparerReleveComplet(referentiel, saisie, releve, nouvelId);
+  const proposition = preparerReleveComplet(formation, saisie, releve, nouvelId);
   Object.assign(saisie, proposition.semestres);
   const { officiels, rapport } = proposition;
 

@@ -556,6 +556,12 @@ button {
 .choix { min-width: 0; border: 0; }
 .choix legend { padding-bottom: .55rem; font-weight: 600; }
 
+/* La formation d'abord, seule sur sa ligne */
+.choix--formation,
+.annee__note { width: 100%; }
+.annee__note { max-width: 46rem; margin: 0; }
+.annee__note:empty { display: none; }
+
 .segments { display: flex; width: fit-content; padding: 4px; border-radius: 99px; background: #ECECF0; }
 .segment { position: relative; display: block; cursor: pointer; }
 .segment input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
@@ -574,6 +580,8 @@ button {
 
 .segment input:checked + span { background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .1), 0 6px 16px -4px rgba(0, 0, 0, .2); }
 .segment input:active + span { scale: .95; }
+.segment input:disabled { cursor: not-allowed; }
+.segment input:disabled + span { color: #AEAEB2; font-weight: 500; }
 .segment input:focus-visible + span { outline: 3px solid var(--encre); outline-offset: 1px; }
 .choix--erreur .segments { box-shadow: 0 0 0 2px var(--erreur); }
 .annee__envoi { padding-bottom: calc((clamp(3.75rem, 5.6vw, 5.25rem) + 8px - 3.375rem) / 2); }
@@ -887,7 +895,9 @@ select.input { cursor: pointer; }
   .tabs { width: 100%; }
   .tab { flex: 1 1 auto; padding: 0; }
   .loupe-mots > span { padding: 0; }
-  .annee__form { align-items: stretch; flex-direction: column; }
+  .annee__form { align-items: stretch; flex-flow: column nowrap; }
+  /* Quatre parcours en GEA : ils tiennent sur une ligne, même à 320 px. */
+  #choix-parcours .segment span { padding: 0 .35rem; font-size: clamp(1.05rem, 5.4vw, 1.4rem); }
   .annee__envoi { padding: 0; }
   .annee__envoi .btn,
   .import .actions .btn,

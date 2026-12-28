@@ -1,7 +1,7 @@
 # Consignes pour Claude Code — simulateur-but
 
 ## Le projet
-Simulateur de moyennes du BUT Informatique (IUT de Metz). L'utilisateur saisit ses coefficients et ses notes. L'app calcule les moyennes des ressources, des pôles, des UE et des compétences, puis la note à viser.
+Simulateur de moyennes du BUT Informatique et du BUT GEA (3e année) de l'IUT de Metz. On choisit d'abord sa formation, puis son année et son parcours. L'utilisateur saisit ses coefficients et ses notes. L'app calcule les moyennes des ressources, des pôles, des UE et des compétences, puis la note à viser.
 
 Deux imports **facultatifs** pré-remplissent les champs :
 - le PDF du tableau des coefficients ;
@@ -46,6 +46,12 @@ La description précise de ces PDF et les règles de calcul vérifiées sont dan
 - Jamais d'`innerHTML` avec une donnée venant de l'utilisateur ou d'un PDF : toujours `textContent`.
 - CSP stricte : aucun script externe, aucun `unsafe-inline` ni `unsafe-eval`, `connect-src 'none'`.
 - pdf.js est utilisé avec `isEvalSupported: false`. On impose aussi des limites de taille et de nombre de pages.
+
+## Formations
+- `data/referentiel.js` range les coefficients par formation : `formations.informatique` et `formations.gea`. Il est généré par `npm run referentiel`, jamais modifié à la main.
+- Pour ajouter une année ou un parcours : une ligne dans `SOURCES` (`scripts/generer-referentiel.mjs`). Un nouveau parcours a aussi besoin de son bouton dans `index.html`.
+- Ne devine jamais la formation d'un relevé : R1.01 existe dans tous les BUT.
+- `releveVerifie: false` (GEA) affiche un avertissement. Passe-le à `true` seulement après un contrôle sur de vrais relevés.
 
 ## Interface
 - Même langage visuel que mon portfolio et que net-toolkit (style GLASSDROP) : page blanche, encre `#1D1D1F`, un seul objet par écran, très grands titres, police Inter partout. Le verre est réservé à ce qui se touche (barre, onglets). Reprends les variables de `css/style.css`.

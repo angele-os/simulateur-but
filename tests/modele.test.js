@@ -60,6 +60,8 @@ describe('création', () => {
     assert.deepEqual(numerosUeParDefaut(4), [1, 2, 3, 4, 5, 6]);
     assert.deepEqual(numerosUeParDefaut(5), [1, 3, 6]);
     assert.deepEqual(numerosUeParDefaut(6), [1, 3, 6]);
+    assert.deepEqual(numerosUeParDefaut(1, 'gea'), [1, 2, 3]);
+    assert.deepEqual(numerosUeParDefaut(5, 'gea'), [1, 2, 3, 4, 5]);
   });
 
   test('code d’une UE', () => {

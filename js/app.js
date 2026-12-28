@@ -45,7 +45,7 @@ import {
 import { importerCoefficients } from './import-coefficients.js';
 import { importerNotes } from './import-notes.js';
 import { preparerImportCoefficients, messageConfirmation } from './remplissage.js';
-import { parcoursDe, semestresDe, nomAnnee, creerSemestresAnnee, preparerReleveComplet } from './choix-annee.js';
+import { anneesDe, parcoursDe, semestresDe, nomChoix, creerSemestresAnnee, preparerReleveFormation } from './choix-annee.js';
 // Le référentiel des coefficients officiels (généré par scripts/generer-referentiel.mjs).
 import referentiel from '../data/referentiel.js';
 // lecture-pdf.js (et donc pdf.js) n'est chargé qu'au premier import, avec
@@ -235,10 +235,11 @@ function afficher(idAFocaliser) {
   listeUes.replaceChildren(...ues.map((contenu) => enItem(contenu)));
   uesVide.hidden = ues.length > 0;
   boutonCreerUes.hidden = semestre.ues.length > 0;
+  const proposees = numerosUeParDefaut(numero, formationChoisie());
   boutonCreerUes.textContent =
-    numero >= 5
-      ? `Créer les UE ${numero}.1, ${numero}.3 et ${numero}.6 (parcours DACS)`
-      : `Créer les 6 UE (UE${numero}.1 à UE${numero}.6)`;
+    proposees.length === proposees.at(-1) // 1, 2, 3… sans trou
+      ? `Créer les ${proposees.length} UE (UE${numero}.1 à UE${numero}.${proposees.length})`
+      : `Créer les UE ${numero}.1, ${numero}.3 et ${numero}.6 (parcours DACS)`;
   // Au plus une UE par numéro (6 en tout).
   boutonAjouterUe.disabled = semestre.ues.length >= NUMEROS_UE.length;
 
@@ -1168,7 +1169,7 @@ zoneSemestre.addEventListener('click', (event) => {
 boutonCreerUes.addEventListener('click', () => {
   if (!fermerEdition()) return;
   const semestre = semestreActif();
-  for (const numeroUe of numerosUeParDefaut(etat.semestreActif)) {
+  for (const numeroUe of numerosUeParDefaut(etat.semestreActif, formationChoisie())) {
     semestre.ues.push(creerUe(nouvelId(), numeroUe));
   }
   afficher(idModifier({ sorte: 'ue', id: semestre.ues[0].id }));
@@ -1206,7 +1207,7 @@ const IMPORTS = {
     fichier: document.getElementById('fichier-releve'),
     analyser: importerNotes,
     // Les coefficients officiels de l'année sont ajoutés s'ils manquent.
-    preparer: (semestres, releve, ids) => preparerReleveComplet(referentiel, semestres, releve, ids),
+    preparer: (semestres, releve, ids) => preparerReleveFormation(referentiel, formationChoisie() ?? null, semestres, releve, ids),
     titre: 'Relevé de notes importé',
   },
 };
@@ -1442,35 +1443,73 @@ onglets.forEach((onglet, i) => {
   });
 });
 
-/* ==================== Choix de l'année et du parcours ==================== */
+/* ==================== Choix de la formation, de l'année et du parcours ==================== */
 // Le choix crée les deux semestres de l'année à partir du référentiel, puis
 // il est oublié : rien n'est stocké. (autocomplete="off" sur le formulaire :
 // le navigateur ne le remet pas non plus après un rechargement.)
 
+// Une fonction (et pas une constante) : afficher() l'appelle aussi.
+function formationChoisie() {
+  return document.querySelector('#choix-formation input:checked')?.value;
+}
+
 const formAnnee = document.getElementById('form-annee');
+const choixFormation = document.getElementById('choix-formation');
 const choixAnnee = document.getElementById('choix-annee');
 const choixParcours = document.getElementById('choix-parcours');
+const noteAnnee = document.getElementById('annee-note');
 const etatAnnee = document.getElementById('annee-etat');
 
 // Valeur cochée d'un groupe de boutons radio (« 2 », « DACS »), ou '' si aucune.
 const valeurCochee = (nom) => formAnnee.elements[nom].value;
 
-// Pas de choix de parcours en 1re année (tronc commun) : on le cache.
-// Tant qu'aucune année n'est cochée, il reste visible.
-function afficherChoixParcours() {
+/**
+ * Montre seulement les choix possibles : l'année et le parcours après la
+ * formation, les années dont on a les coefficients, les parcours de la
+ * formation (aucun en 1re année d'Informatique : tronc commun).
+ */
+function afficherChoix() {
+  const formation = referentiel.formations[formationChoisie()];
+  choixAnnee.hidden = !formation;
+  choixParcours.hidden = !formation;
+  noteAnnee.textContent = '';
+  if (!formation) return;
+
+  // 1. Les années. S'il n'y en a qu'une, elle est choisie d'avance.
+  const annees = anneesDe(formation);
+  for (const radio of choixAnnee.querySelectorAll('input')) {
+    radio.disabled = !annees.includes(Number(radio.value));
+    if (radio.disabled) radio.checked = false;
+    else if (annees.length === 1) radio.checked = true;
+  }
+
+  // 2. Les parcours : ceux de l'année, ou tous ceux de la formation.
   const annee = Number(valeurCochee('annee'));
-  choixParcours.hidden = annee !== 0 && parcoursDe(referentiel, annee).length <= 1;
+  const proposes = annee ? parcoursDe(formation, annee) : Object.keys(formation.parcours);
+  for (const radio of choixParcours.querySelectorAll('input')) {
+    const possible = proposes.includes(radio.value);
+    radio.closest('.segment').hidden = !possible;
+    if (!possible) radio.checked = false;
+  }
+  choixParcours.hidden = proposes.length <= 1;
+
+  // 3. Une phrase : le nom complet du parcours, et les années qui manquent.
+  const nomParcours = formation.parcours[valeurCochee('parcours')];
+  const manque = annees.length === 1 ? `En ${formation.nom}, seule la 3e année est disponible pour l’instant.` : '';
+  noteAnnee.textContent = [nomParcours && `${nomParcours}.`, manque].filter(Boolean).join(' ');
 }
 
-// Coche l'année et le parcours reconnus dans un relevé, et efface les erreurs.
-function cocherAnnee({ annee, parcours }) {
+// Coche ce qui a été reconnu dans un relevé, et efface les erreurs.
+function cocherAnnee({ formation, annee, parcours }) {
+  formAnnee.elements.formation.value = formation;
   formAnnee.elements.annee.value = String(annee);
   if (parcours !== 'commun') {
     formAnnee.elements.parcours.value = parcours;
   }
-  afficherChoixParcours();
-  signalerChoix(choixAnnee, null);
-  signalerChoix(choixParcours, null);
+  afficherChoix();
+  for (const groupe of [choixFormation, choixAnnee, choixParcours]) {
+    signalerChoix(groupe, null);
+  }
 }
 
 // Affiche (ou efface) le message d'erreur d'un groupe de choix.
@@ -1480,28 +1519,36 @@ function signalerChoix(groupe, message) {
 }
 
 formAnnee.addEventListener('change', (event) => {
-  if (event.target.name === 'annee') {
-    afficherChoixParcours();
-  }
+  afficherChoix();
   signalerChoix(event.target.closest('.choix'), null);
+  // Le bouton « Créer les UE » d'un semestre vide dépend de la formation.
+  if (event.target.name === 'formation' && semestreActif().ues.length === 0) {
+    afficher();
+  }
 });
 
 formAnnee.addEventListener('submit', (event) => {
   // Rien n'est envoyé : on empêche le navigateur de « soumettre » le formulaire.
   event.preventDefault();
 
-  // 1. L'année, puis le parcours (le seul proposé en 1re année : « commun »).
+  // 1. La formation, l'année, puis le parcours (« commun » en 1re année).
+  const formation = referentiel.formations[formationChoisie()];
+  if (!formation) {
+    signalerChoix(choixFormation, 'Choisis ta formation.');
+    choixFormation.querySelector('input').focus();
+    return;
+  }
   const annee = Number(valeurCochee('annee'));
   if (!annee) {
     signalerChoix(choixAnnee, 'Choisis ton année.');
-    choixAnnee.querySelector('input').focus();
+    choixAnnee.querySelector('input:not(:disabled)').focus();
     return;
   }
-  const proposes = parcoursDe(referentiel, annee);
+  const proposes = parcoursDe(formation, annee);
   const parcours = proposes.length === 1 ? proposes[0] : valeurCochee('parcours');
   if (!proposes.includes(parcours)) {
     signalerChoix(choixParcours, 'Choisis ton parcours.');
-    choixParcours.querySelector('input').focus();
+    choixParcours.querySelector('.segment:not([hidden]) input').focus();
     return;
   }
 
@@ -1513,7 +1560,7 @@ formAnnee.addEventListener('submit', (event) => {
   if (
     contientDesDonnees(actuels) &&
     !window.confirm(
-      `Remplacer tout ce qui est saisi en S${numeros[0]} et S${numeros[1]} (notes comprises) par les semestres officiels de la ${nomAnnee(annee)} année ?`,
+      `Remplacer tout ce qui est saisi en S${numeros[0]} et S${numeros[1]} (notes comprises) par les semestres officiels (${nomChoix(formation, annee, parcours)}) ?`,
     )
   ) {
     return;
@@ -1522,7 +1569,7 @@ formAnnee.addEventListener('submit', (event) => {
   // 3. On crée les semestres (fonction pure et testée, voir choix-annee.js).
   //    Les moyennes officielles de ces semestres venaient d'un ancien relevé :
   //    on les oublie.
-  const semestres = creerSemestresAnnee(referentiel, annee, parcours, nouvelId);
+  const semestres = creerSemestresAnnee(formation, annee, parcours, nouvelId);
   Object.assign(etat.semestres, semestres);
   for (const numero of numeros) {
     delete etat.officiels.ues[numero];
@@ -1532,13 +1579,14 @@ formAnnee.addEventListener('submit', (event) => {
   // 4. On montre le premier semestre de l'année, et on dit ce qui a été créé
   //    (zone role="status" : lue par les lecteurs d'écran).
   choisirSemestre(ongletDu(numeros[0]), false);
-  const nom = parcours === 'commun' ? `${nomAnnee(annee)} année` : `${nomAnnee(annee)} année, parcours ${parcours}`;
   etatAnnee.textContent =
-    `${nom} : S${numeros[0]} et S${numeros[1]} créés, avec leurs UE, leurs ressources, leurs SAE et leurs coefficients officiels. ` +
-    'Importe ton relevé ou saisis tes notes.';
+    `${nomChoix(formation, annee, parcours)} : S${numeros[0]} et S${numeros[1]} créés, avec leurs UE, leurs ressources, leurs SAE et leurs coefficients officiels. ` +
+    (formation.releveVerifie
+      ? 'Importe ton relevé ou saisis tes notes.'
+      : `Saisis tes notes. Les règles de calcul sont celles du BUT Informatique : compare avec ton relevé, elles n’ont pas encore été vérifiées en ${formation.nom}.`);
 });
 
-afficherChoixParcours();
+afficherChoix();
 
 /* ==================== Avant de fermer l'onglet ==================== */
 // Rien n'est enregistré : si une saisie est en cours, le navigateur demande

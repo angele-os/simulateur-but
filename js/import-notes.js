@@ -85,7 +85,7 @@ const MOTIF_NOMBRE = /^\d+(?:[.,]\d+)?$/;
 const TYPES_DE_LIGNES = [
   { type: 'sense', motif: /\bSENSE\b/ }, // en majuscules seulement
   { type: 'sense', motif: /^se saisir des enjeux/i },
-  { type: 'diplome', motif: /^B\d\s*-\s*Informatique\b/i }, // « B2 - Informatique PT DACS (FI) »
+  { type: 'diplome', motif: /^B\d\s*-\s*(?:Informatique|GEA|Gestion des entreprises)\b/i }, // « B2 - Informatique PT DACS (FI) »
   { type: 'malus', motif: /^malus\b/i },
   // Pôle : « Pôle SAE », « Pôle Ressource(s) », ou en abrégé « Pôle Res » / « Pôle RES ».
   { type: 'pole', motif: /^p[ôo]le\s+(sae|res(?:sources?)?)\b/i },
@@ -93,8 +93,8 @@ const TYPES_DE_LIGNES = [
   { type: 'competence', motif: /^(C\d)\b\s*(.*)$/ },
   { type: 'semestre', motif: /^semestre\s+(\d)\b/i },
   { type: 'ue', motif: /^UE\s?(\d)\.0?(\d)\b\s*(.*)$/i },
-  { type: 'ressource', motif: /^(R\d\.(?:[A-Z]\.)?\d{2})\b\s*(.*)$/ }, // R3.01, R4.B.10
-  { type: 'sae', motif: /^(SA[EÉ]\s?\d\.(?:[A-Z]\.)?\d{2})\b\s*(.*)$/i }, // SAE 3.01
+  { type: 'ressource', motif: /^(R\d\.(?:[A-Z][A-Z0-9]{0,3}\.)?\d{2})\b\s*(.*)$/ }, // R3.01, R4.B.10, R5.GC2F.09
+  { type: 'sae', motif: /^(SA[EÉ]\s?\d\.(?:[A-Z][A-Z0-9]{0,3}\.)?\d{2})\b\s*(.*)$/i }, // SAE 3.01
   { type: 'portfolio', motif: /^portfolio\b/i },
   // « Stage optionnel » (S6) : les tableaux ne lui donnent aucun coefficient.
   // Il ne doit pas se mélanger au vrai stage, qui en a un gros.
@@ -114,7 +114,13 @@ const MOTIF_NEUTRALISEE = /^ABJ$/i;
 
 // Parcours écrit sur la ligne du diplôme (« B3 - Informatique PT DACS (FI) »)
 // ou du semestre (« Semestre 5 BUT 3 INFO DACS FI »).
-const MOTIF_PARCOURS = /\b(DACS|RA)\b/;
+const MOTIF_PARCOURS = /\b(DACS|RA|CG2P|CGPP|GC2F|GEMA|GPRH)\b/;
+
+// Formation écrite sur les mêmes lignes.
+const MOTIFS_FORMATION = [
+  { formation: 'gea', motif: /\bGEA\b|\bgestion des entreprises\b/i },
+  { formation: 'informatique', motif: /\binfo(?:rmatique)?\b/i },
+];
 
 // Numéro d'une évaluation : « Réseaux : Note 3 - coef 1 » → « Réseaux : » et 3.
 const MOTIF_NUMERO_NOTE = /^(.*?)\bnote\s+(\d{1,2})\b/i;
@@ -124,7 +130,8 @@ const MOTIF_NUMERO_NOTE = /^(.*?)\bnote\s+(\d{1,2})\b/i;
  *
  * @param {{ texte: string, x: number, y: number, taille: number, largeur: number, page: number }[]} elements
  * @returns {{
- *   parcours: string|null,         // « DACS » ou « RA », si le relevé l'écrit
+ *   formation: string|null,        // « informatique » ou « gea », si le relevé l'écrit
+ *   parcours: string|null,         // « DACS », « RA », « GC2F »…, si le relevé l'écrit
  *   competences: { code: string, libelle: string, officiel: { moyenne: number|null, resultat: string|null } }[],
  *   semestres: {
  *     numero: number, libelle: string,
@@ -163,7 +170,7 @@ const MOTIF_NUMERO_NOTE = /^(.*?)\bnote\s+(\d{1,2})\b/i;
  */
 export function importerNotes(elements) {
   const rapport = { lignesNonLues: 0, ignore: [], aVerifier: [], coefsInconnus: [], erreurs: [] };
-  const resultat = { parcours: null, competences: [], semestres: [] };
+  const resultat = { formation: null, parcours: null, competences: [], semestres: [] };
 
   // 1. On écarte les lettres du filigrane AVANT tout le reste : sinon elles
   //    se collent aux notes (« F17.833 ») ou coupent une ligne en deux.
@@ -475,8 +482,9 @@ function interpreter(noeud, contexte, resultat, rapport) {
     // Ligne du diplôme (« B2 - Informatique PT DACS (FI) ») : rien à
     // importer, rien à signaler. Les lignes qu'elle contient (si elle est
     // plus à gauche que les autres) sont lues normalement, à l'étape 11.
-    // On y lit seulement le parcours.
+    // On y lit seulement la formation et le parcours.
     case 'diplome':
+      resultat.formation ??= lireFormation(noeud.libelle);
       resultat.parcours ??= lireParcours(noeud.libelle);
       break;
 
@@ -492,6 +500,7 @@ function interpreter(noeud, contexte, resultat, rapport) {
     // 3. Semestre : tout ce qui suit lui appartient, jusqu'au prochain.
     case 'semestre': {
       const numero = Number(trouve[1]);
+      resultat.formation ??= lireFormation(noeud.libelle);
       resultat.parcours ??= lireParcours(noeud.libelle);
       // Semestre déjà vu (titre répété) : on le continue.
       let nouveau = resultat.semestres.find((candidat) => candidat.numero === numero);
@@ -889,9 +898,15 @@ function lireUeCitee(libelle) {
   return trouve ? `UE${trouve[1]}.${trouve[2]}` : null;
 }
 
-// Parcours écrit dans un libellé : « DACS », « RA », ou null.
+// Parcours écrit dans un libellé : « DACS », « GC2F »…, ou null.
 function lireParcours(libelle) {
-  return MOTIF_PARCOURS.exec(libelle)?.[1] ?? null;
+  const parcours = MOTIF_PARCOURS.exec(libelle)?.[1] ?? null;
+  return parcours === 'CGPP' ? 'CG2P' : parcours; // deux sigles pour le même parcours
+}
+
+// Formation écrite dans un libellé : « informatique », « gea », ou null.
+function lireFormation(libelle) {
+  return MOTIFS_FORMATION.find(({ motif }) => motif.test(libelle))?.formation ?? null;
 }
 
 // Vrai si la ligne, ou une ligne qu'elle contient, a une valeur en session 1.

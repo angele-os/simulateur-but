@@ -6,7 +6,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import referentiel from '../data/referentiel.js';
+import complet from '../data/referentiel.js';
 import { codeUe, creerSemestre } from '../js/modele.js';
 import { importerNotes } from '../js/import-notes.js';
 import { preparerImportReleve } from '../js/remplissage.js';
@@ -17,7 +17,14 @@ import {
   creerSemestresAnnee,
   reconnaitreAnnee,
   preparerReleveComplet,
+  preparerReleveFormation,
+  anneesDe,
+  nomChoix,
 } from '../js/choix-annee.js';
+
+// La plupart des tests portent sur le BUT Informatique.
+const referentiel = complet.formations.informatique;
+const gea = complet.formations.gea;
 
 function fabriqueIds() {
   let compteur = 0;
@@ -201,5 +208,108 @@ describe('coefficients recopiés à la main depuis les PDF', () => {
     assert.deepEqual(parUe(s5, 'UE5.6'), { 'SAE5.B.01': 50, 'R5.B.01': 8, 'R5.B.02': 6, 'R5.B.03': 16, 'R5.B.05': 2, 'R5.B.11': 6, 'R5.B.12': 12 });
     assert.deepEqual(parUe(s6, 'UE6.1'), { 'SAE6.B.01': 10, PORTFOLIO: 5, 'S6.STAGE': 45, 'R6.B.05': 25, 'R6.B.06': 15 });
     assert.deepEqual(parUe(s6, 'UE6.6'), { 'SAE6.B.01': 10, PORTFOLIO: 5, 'S6.STAGE': 45, 'R6.B.01': 12, 'R6.B.02': 12, 'R6.B.03': 8, 'R6.B.04': 8 });
+  });
+});
+
+describe('BUT GEA', () => {
+  const vides = () => Object.fromEntries([1, 2, 3, 4, 5, 6].map((numero) => [numero, creerSemestre()]));
+  const element = (code, libelle, note = 12) => ({
+    type: 'ressource', code, libelle, ue: null, officiel: { moyenne: null, resultat: null }, matieres: [],
+    evaluations: [{ libelle: 'Examen (inventé)', note, coef: 1, ue: null }],
+  });
+  const releve = (formation, parcours, ...semestres) => ({
+    formation, parcours, competences: [],
+    semestres: semestres.map(([numero, ...elements]) => ({ numero, malus: null, ues: [], elements })),
+    rapport: { lignesNonLues: 0, ignore: [], aVerifier: [], coefsInconnus: [], erreurs: [] },
+  });
+  const importer = (choisie, lu, saisie = vides()) => preparerReleveFormation(complet, choisie, saisie, lu, fabriqueIds());
+
+  test('seule la 3e année est disponible, avec quatre parcours et leur nom', () => {
+    assert.deepEqual(anneesDe(referentiel), [1, 2, 3]);
+    assert.deepEqual(anneesDe(gea), [3]);
+    assert.deepEqual(parcoursDe(gea, 3), ['CG2P', 'GC2F', 'GEMA', 'GPRH']);
+    assert.deepEqual(Object.keys(gea.parcours), parcoursDe(gea, 3));
+    assert.equal(nomChoix(gea, 3, 'GC2F'), 'BUT GEA, 3e année, parcours GC2F');
+  });
+
+  test('coefficients recopiés à la main depuis les fichiers Excel, un parcours par UE', () => {
+    const parUe = (parcours, numero, ue) =>
+      Object.fromEntries(
+        gea.annees[3][parcours].semestres
+          .find((s) => s.numero === numero)
+          .lignes.filter((l) => l.coefs[ue])
+          .map((l) => [l.code, l.coefs[ue]]),
+      );
+    assert.deepEqual(parUe('GC2F', 5, 'UE5.4'), { 'S5.02': 60, 'R5.09': 10, 'R5.10-1': 15, 'R5.10-2': 15 });
+    assert.deepEqual(parUe('CG2P', 6, 'UE6.5'), { 'S6.01': 30, 'S6.PF': 5, 'S6.MP': 25, 'R6.14': 30, 'R6.10': 10 });
+    assert.deepEqual(parUe('GEMA', 6, 'UE6.4'), { 'S6.01': 20, 'S6.02': 20, 'S6.PF': 5, 'S6.MP': 15, 'R6.07': 20, 'R6.09': 20 });
+    assert.deepEqual(parUe('GPRH', 6, 'UE6.3'), { 'S6.01': 30, 'S6.PF': 5, 'S6.MP': 25, 'R6.04': 19, 'R6.05': 18, 'R6.06': 3 });
+  });
+
+  test('un code du tableau est toujours du bon semestre, et chaque correction est écrite', () => {
+    const corrections = [];
+    for (const { document, semestres } of Object.values(gea.annees[3])) {
+      corrections.push(...(document.corrections ?? []));
+      for (const { numero, lignes } of semestres) {
+        for (const { code } of lignes) assert.equal(Number(code[1]), numero, code);
+      }
+    }
+    assert.equal(corrections.length, 6);
+    assert.ok(corrections.every(({ raison }) => raison.length > 10));
+  });
+
+  test('créer les semestres : cinq UE à 100, et le portfolio du S5 (non évalué) n’est pas créé', () => {
+    const { 5: s5, 6: s6 } = creerSemestresAnnee(gea, 3, 'GPRH', fabriqueIds());
+    for (const semestre of [s5, s6]) {
+      assert.deepEqual(semestre.ues.map((ue) => ue.numero), [1, 2, 3, 4, 5]);
+      for (const ue of semestre.ues) {
+        assert.equal(semestre.elements.reduce((somme, e) => somme + Number(e.coefs[ue.id] ?? 0), 0), 100);
+      }
+    }
+    assert.ok(!s5.elements.some((e) => e.code === 'S5.PF'));
+  });
+
+  test('relevé de GEA : code avec le parcours (R5.CGPP.11) rangé sur la bonne ligne, et import signalé comme non vérifié', () => {
+    const lu = releve('gea', 'CG2P', [5, element('R5.CGPP.11', 'Contrôle de gestion', 14)]);
+    const { semestres, rapport, annee } = importer(null, lu);
+    assert.deepEqual(annee, { formation: 'gea', annee: 3, parcours: 'CG2P' });
+    assert.equal(ligne(semestres[5], 'R5.11').evaluations[0].note, '14');
+    assert.match(rapport.aVerifier[0], /jamais été testé avec un vrai relevé de GEA/);
+    assert.equal(rapport.aVerifier.length, 1);
+  });
+
+  test('même code mais autre intitulé : signalé', () => {
+    const { rapport } = importer(null, releve('gea', 'GC2F', [5, element('R5.11', 'Droit des sociétés')]));
+    assert.ok(rapport.aVerifier.some((texte) => /R5\.11 : le relevé écrit « Droit des sociétés »/.test(texte)));
+  });
+
+  test('un relevé de GEA ne reçoit JAMAIS les coefficients d’Informatique, même en 1re année', () => {
+    const { semestres, rapport, annee } = importer('informatique', releve('gea', null, [1, element('R1.01', 'Environnement économique')]));
+    assert.equal(annee, null);
+    assert.deepEqual(ligne(semestres[1], 'R1.01').coefs, {});
+    assert.ok(rapport.aVerifier.some((texte) => /1re année de GEA ne sont pas encore intégrés/.test(texte)));
+    assert.ok(rapport.aVerifier.some((texte) => /celui d’un BUT GEA, pas Informatique/.test(texte)));
+  });
+
+  test('relevé d’Informatique par-dessus des semestres de GEA : ils sont remplacés, après confirmation', () => {
+    const saisie = { ...vides(), ...creerSemestresAnnee(gea, 3, 'GC2F', fabriqueIds()) };
+    const { semestres, remplaces, rapport } = importer('gea', releve('informatique', 'DACS', [5, element('R5.B.04', 'Programmation système')]), saisie);
+    assert.deepEqual(remplaces, ['S5 · tout le semestre (BUT GEA)', 'S6 · tout le semestre (BUT GEA)']);
+    assert.ok(!semestres[5].elements.some((e) => e.intitule === 'Fiscalité'));
+    assert.equal(ligne(semestres[5], 'R5.B.04').evaluations[0].note, '12');
+    assert.match(rapport.aVerifier[0], /BUT Informatique, pas GEA/);
+    // Même formation : rien n'est vidé.
+    const info = { ...vides(), ...creerSemestresAnnee(referentiel, 3, 'DACS', fabriqueIds()) };
+    assert.deepEqual(importer('informatique', releve('informatique', 'DACS', [5, element('R5.B.04', 'Programmation système')]), info).remplaces, []);
+  });
+
+  test('formation ni écrite ni choisie : on ne devine pas', () => {
+    const lu = releve(null, null, [1, element('R1.01', 'Ressource inventée')]);
+    const { rapport, annee, semestres } = importer(null, lu);
+    assert.equal(annee, null);
+    assert.deepEqual(ligne(semestres[1], 'R1.01').coefs, {});
+    assert.match(rapport.aVerifier[0], /Ta formation n’est pas écrite/);
+    // Choisie sur la page, elle suffit.
+    assert.deepEqual(importer('informatique', lu).annee, { formation: 'informatique', annee: 1, parcours: 'commun' });
   });
 });

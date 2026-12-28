@@ -57,10 +57,14 @@ export function creerEvaluation(id) {
 }
 
 /**
- * Numéros des UE proposés pour un semestre vide : 1 à 6 en BUT1 et BUT2,
- * 1, 3 et 6 en BUT3 (parcours DACS, voir FORMAT-PDF.md).
+ * Numéros des UE proposés pour un semestre vide.
+ *   Informatique : 1 à 6 en BUT1 et BUT2 ; 1, 3 et 6 en BUT3 (parcours DACS, voir FORMAT-PDF.md).
+ *   GEA : 1 à 3 en BUT1 (tronc commun), 1 à 5 ensuite.
  */
-export function numerosUeParDefaut(numeroSemestre) {
+export function numerosUeParDefaut(numeroSemestre, formation = 'informatique') {
+  if (formation === 'gea') {
+    return numeroSemestre <= 2 ? [1, 2, 3] : [1, 2, 3, 4, 5];
+  }
   return numeroSemestre >= 5 ? [1, 3, 6] : [...NUMEROS_UE];
 }
 

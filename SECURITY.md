@@ -64,7 +64,7 @@ Le relevé contient le nom, le n° de dossier, le NNE ou INE, l'e-mail et toutes
 - **Le dépôt est public.**
   - Les vrais PDF restent dans `prive/`, et `.gitignore` exclut ce dossier ainsi que tous les `*.pdf`.
   - Les fixtures de `tests/fixtures/` sont **inventées**.
-  - Les scripts `npm run verifier` et `npm run referentiel` se lancent en local. Le premier n'écrit aucun fichier et n'affiche que des codes et des nombres. Le second n'écrit que des coefficients, qui sont des documents publics.
+  - Les scripts `npm run verifier` et `npm run referentiel` se lancent en local. Le premier n'écrit aucun fichier et n'affiche que des codes et des nombres. Le second n'écrit que des coefficients et des intitulés de cours, sans aucune donnée personnelle (l'auteur des fichiers Excel n'est pas repris).
 
 ## Menace 4 : la chaîne d'approvisionnement (pdf.js)
 

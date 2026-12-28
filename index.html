@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#FFFFFF">
-  <meta name="description" content="Simulateur de moyennes du BUT Informatique : saisis tes coefficients et tes notes, obtiens les moyennes des UE et des compétences, et la note à viser. Rien n'est envoyé ni enregistré.">
+  <meta name="description" content="Simulateur de moyennes du BUT Informatique et du BUT GEA (IUT de Metz) : saisis tes coefficients et tes notes, obtiens les moyennes des UE et des compétences, et la note à viser. Rien n'est envoyé ni enregistré.">
   <title>Simulateur BUT — moyennes et note à viser</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <!-- Aperçu quand le lien est partagé. ?v= : à changer si l'image change, sinon les réseaux gardent l'ancienne. -->
@@ -17,8 +17,8 @@
   <meta property="og:site_name" content="Simulateur BUT">
   <meta property="og:locale" content="fr_FR">
   <meta property="og:title" content="Simulateur BUT — moyennes et note à viser">
-  <meta property="og:description" content="Moyennes des UE et des compétences du BUT Informatique, et note à viser. Rien n'est envoyé ni enregistré.">
-  <meta property="og:image" content="https://notes.ange-bonkoski.fr/img/apercu.png?v=1">
+  <meta property="og:description" content="Moyennes des UE et des compétences du BUT Informatique et du BUT GEA, et note à viser. Rien n'est envoyé ni enregistré.">
+  <meta property="og:image" content="https://notes.ange-bonkoski.fr/img/apercu.png?v=2">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Le mot « notes », avec une goutte d'encre rouge dans la lettre o">
@@ -49,20 +49,20 @@
   <main id="contenu">
     <!-- Accueil : au défilement, on traverse la goutte d'encre du « o » et on arrive dans la phrase. -->
     <section class="entree" id="accueil" aria-labelledby="titre">
-      <h1 class="sr-only" id="titre">Simulateur de moyennes du BUT Informatique</h1>
+      <h1 class="sr-only" id="titre">Simulateur de moyennes du BUT Informatique et du BUT GEA</h1>
       <div class="scene" id="scene">
         <div class="scene-nom">
           <!-- Le titre est dessiné : un texte agrandi quarante fois deviendrait flou. -->
           <svg class="nom nom-ligne" viewBox="0 -670.2 2357.1 694.8" data-cx="779.6" data-cy="412.4" data-rx="122" data-ry="158.4" aria-hidden="true" focusable="false"><defs><radialGradient id="gl-fond" cx=".56" cy=".8" r=".95"><stop offset="0" stop-color="#FECEC9"/><stop offset=".45" stop-color="#C75250"/><stop offset="1" stop-color="#3C0004"/></radialGradient><radialGradient id="gl-eclat"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".4"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient><clipPath id="gl-creux"><path d="M832 -99.4Q869 -99.4 896.5 -118.3Q924 -137.1 939.1 -172.8Q954.3 -208.5 954.3 -257.3Q954.3 -307 939.1 -342.5Q924 -377.9 896.5 -397.1Q869 -416.2 832 -416.2Q795.5 -416.2 768 -397.1Q740.5 -378 725.4 -342.5Q710.2 -307 710.2 -257.3Q710.2 -208.4 725.4 -172.8Q740.5 -137.1 768 -118.3Q795.5 -99.4 832 -99.4Z"/></clipPath></defs><path class="lettre" transform="translate(-52.6 0)" d="M188.1 -288.2V0H52.6V-515.6H185.7V-434.5Q205.2 -467.1 231.6 -488.9Q276.8 -526.2 345.8 -526.2Q400.6 -526.2 441.3 -502.7Q481.9 -479.1 504.8 -433.7Q527.7 -388.3 527.7 -322.4V0H392.2V-298.8Q392.2 -353 366.6 -380.6Q340.9 -408.2 293.8 -408.2Q263 -408.2 239 -395.8Q215 -383.4 201.6 -356.9Q188.1 -330.3 188.1 -288.2Z"/><path class="lettre" transform="translate(-52.6 0)" d="M832 11.7Q755.2 11.7 696.8 -22.1Q638.4 -55.9 605.9 -116.4Q573.3 -177 573.3 -257.3Q573.3 -338.1 605.9 -398.7Q638.4 -459.3 696.8 -493.3Q755.2 -527.3 832 -527.3Q909.7 -527.3 967.9 -493.3Q1026 -459.3 1058.6 -398.7Q1091.2 -338.1 1091.2 -257.3Q1091.2 -177 1058.6 -116.4Q1026 -55.9 967.9 -22.1Q909.7 11.7 832 11.7ZM832 -99.4Q869 -99.4 896.5 -118.3Q924 -137.1 939.1 -172.8Q954.3 -208.5 954.3 -257.3Q954.3 -307 939.1 -342.5Q924 -377.9 896.5 -397.1Q869 -416.2 832 -416.2Q795.5 -416.2 768 -397.1Q740.5 -378 725.4 -342.5Q710.2 -307 710.2 -257.3Q710.2 -208.4 725.4 -172.8Q740.5 -137.1 768 -118.3Q795.5 -99.4 832 -99.4Z"/><path class="lettre" transform="translate(-52.6 0)" d="M1422.9 -515.6V-407.9H1318V-154.6Q1318 -128.2 1328.8 -117.7Q1339.5 -107.3 1369.1 -107.3Q1381.2 -107.3 1397.5 -107.5Q1413.9 -107.7 1423.3 -107.7V0H1343.6Q1260.6 0 1221.4 -32.9Q1182.1 -65.7 1182.1 -134V-407.9H1092.8V-515.6H1182.1V-656.2H1318V-515.6Z"/><path class="lettre" transform="translate(-52.6 0)" d="M1685.8 11.7Q1608 11.7 1550.6 -22.7Q1493.1 -57.2 1461.8 -118.2Q1430.5 -179.2 1430.5 -257.3Q1430.5 -336.3 1462.4 -397.1Q1494.3 -457.9 1551.1 -492.6Q1607.8 -527.3 1680.8 -527.3Q1737.5 -527.3 1783.5 -507.8Q1829.4 -488.3 1862.7 -452.6Q1896 -416.9 1914.1 -367.9Q1932.1 -319 1932.1 -259.8V-223.3H1563Q1564.3 -186.5 1577.8 -157.9Q1592.7 -126.4 1620.9 -109.1Q1649.1 -91.8 1689.7 -91.8Q1719.1 -91.8 1741.8 -100.6Q1764.6 -109.3 1779.5 -124.9Q1794.4 -140.6 1801.4 -161.1L1926.7 -160.6Q1917 -110.1 1883.2 -71Q1849.5 -32 1798.7 -10.1Q1747.9 11.7 1685.8 11.7ZM1564 -311.9H1803.7Q1800.7 -339.2 1790 -360.6Q1775.3 -390.3 1748.1 -406.5Q1720.9 -422.7 1683.4 -422.7Q1646.8 -422.7 1619.4 -406.5Q1592 -390.3 1577.5 -360.6Q1567 -339.2 1564 -311.9Z"/><path class="lettre" transform="translate(-52.6 0)" d="M2185.3 12.6Q2120 12.6 2068.7 -7.6Q2017.5 -27.8 1986.5 -66.8Q1955.4 -105.8 1951.6 -161.1H2084.8Q2088.8 -125.7 2114.1 -106Q2139.3 -86.2 2183 -86.2Q2224.4 -86.2 2248.4 -102.3Q2272.4 -118.5 2272.4 -143.7Q2272.4 -165.4 2254.3 -178.6Q2236.2 -191.7 2204.5 -198.2L2114.8 -216.1Q2040.4 -231.1 2001.7 -268.9Q1962.9 -306.8 1962.9 -365.5Q1962.9 -414.1 1989.3 -450.4Q2015.8 -486.7 2063.7 -506.6Q2111.7 -526.5 2177.4 -526.5Q2242.1 -526.5 2291.2 -505.4Q2340.3 -484.3 2368.2 -445.5Q2396.1 -406.7 2397.1 -353.3H2270.8Q2270.7 -385.4 2245.8 -407Q2220.9 -428.5 2180.8 -428.5Q2142.3 -428.5 2120.1 -411.9Q2098 -395.3 2098 -371Q2098 -349.3 2115.4 -336Q2132.9 -322.6 2163.2 -316.3L2258.9 -297.2Q2336.5 -281.3 2373.1 -246.9Q2409.7 -212.4 2409.7 -155.4Q2409.7 -104.6 2381 -66.8Q2352.4 -29.1 2301.8 -8.3Q2251.2 12.6 2185.3 12.6Z"/><g class="goutte"><path transform="translate(-52.6 0)" fill="#3C0004" stroke="#3C0004" stroke-width="2.5" d="M832 -99.4Q869 -99.4 896.5 -118.3Q924 -137.1 939.1 -172.8Q954.3 -208.5 954.3 -257.3Q954.3 -307 939.1 -342.5Q924 -377.9 896.5 -397.1Q869 -416.2 832 -416.2Q795.5 -416.2 768 -397.1Q740.5 -378 725.4 -342.5Q710.2 -307 710.2 -257.3Q710.2 -208.4 725.4 -172.8Q740.5 -137.1 768 -118.3Q795.5 -99.4 832 -99.4Z"/><g transform="translate(-52.6 0)"><g clip-path="url(#gl-creux)"><path fill="url(#gl-fond)" d="M832 -99.4Q869 -99.4 896.5 -118.3Q924 -137.1 939.1 -172.8Q954.3 -208.5 954.3 -257.3Q954.3 -307 939.1 -342.5Q924 -377.9 896.5 -397.1Q869 -416.2 832 -416.2Q795.5 -416.2 768 -397.1Q740.5 -378 725.4 -342.5Q710.2 -307 710.2 -257.3Q710.2 -208.4 725.4 -172.8Q740.5 -137.1 768 -118.3Q795.5 -99.4 832 -99.4Z"/><image href="img/goutte.webp" x="710.2" y="-416.2" width="244.1" height="316.8" preserveAspectRatio="none"/></g></g><ellipse class="eclat" cx="779.6" cy="-223.7" rx="75.7" ry="79.2" fill="url(#gl-eclat)"/></g></svg>
           <div class="scene-bas" id="scene-bas">
-            <p class="metier">Tes moyennes du BUT Informatique, et la note à viser.</p>
+            <p class="metier">Tes moyennes du BUT Informatique ou GEA, et la note à viser.</p>
             <div class="actions">
               <a class="btn btn--primary" href="#outils" data-vers="outils">Calculer mes moyennes</a>
               <a class="btn btn--secondary" href="https://github.com/angele-os/simulateur-but">Voir le code</a>
             </div>
           </div>
         </div>
-        <div class="lentille" id="lentille"><p class="manifeste large" id="manifeste">Quelle note faut-il au prochain partiel pour valider l'UE ? Choisis ton année, importe ton relevé : la réponse s'affiche, et rien ne quitte ton appareil.</p></div>
+        <div class="lentille" id="lentille"><p class="manifeste large" id="manifeste">Quelle note faut-il au prochain partiel pour valider l'UE ? Choisis ta formation, importe ton relevé : la réponse s'affiche, et rien ne quitte ton appareil.</p></div>
       </div>
     </section>
 
@@ -73,7 +73,7 @@
         <div class="melange-scene large">
           <h2 class="phrase" id="titre-melange">Six notes. <span class="suite-titre">Une seule moyenne.</span></h2>
           <div class="vases-zone">
-            <ul class="vases" id="vases" aria-label="Exemple avec les coefficients de l'UE3.1 et des notes inventées">
+            <ul class="vases" id="vases" aria-label="Exemple avec les coefficients de l'UE3.1 du BUT Informatique et des notes inventées">
               <li class="vase va-1"><span class="cuve"><i class="encre"><i class="matiere"></i></i><b class="vase-note">14</b></span><span class="vase-coef"><span class="sr-only">SAE 3.01, coefficient </span>40</span></li>
               <li class="vase va-2"><span class="cuve"><i class="encre"><i class="matiere"></i></i><b class="vase-note">17</b></span><span class="vase-coef"><span class="sr-only">Développement web, coefficient </span>15</span></li>
               <li class="vase va-3"><span class="cuve"><i class="encre"><i class="matiere"></i></i><b class="vase-note">8</b></span><span class="vase-coef"><span class="sr-only">Développement efficace, coefficient </span>10</span></li>
@@ -93,14 +93,23 @@
       <p class="noscript">Ce simulateur a besoin de JavaScript pour faire les calculs. Active JavaScript dans ton navigateur, puis recharge la page. Aucune donnée n'est envoyée : tout est calculé sur ton appareil.</p>
     </noscript>
 
-        <!-- ===== Choix de l'année et du parcours : crée les semestres avec les coefficients officiels ===== -->
+        <!-- ===== Choix de la formation, de l'année et du parcours : crée les semestres avec les coefficients officiels ===== -->
         <section class="etape annee" id="annee" aria-labelledby="titre-annee">
-          <h3 class="etape__titre" id="titre-annee">Ton année</h3>
+          <h3 class="etape__titre" id="titre-annee">Ta formation</h3>
           <div class="etape__corps">
       <p class="hint">Les UE, les ressources, les SAE et leurs coefficients officiels sont créés pour les deux semestres de l'année, sans aucune note. Tu peux aussi tout saisir à la main, plus bas.</p>
       <!-- autocomplete="off" : le navigateur ne garde pas le choix après un rechargement. -->
       <form class="annee__form" id="form-annee" autocomplete="off" novalidate>
-        <fieldset class="choix" id="choix-annee" aria-describedby="choix-annee-error">
+        <!-- D'abord la formation : app.js montre ensuite les années et les parcours qu'elle propose. -->
+        <fieldset class="choix choix--formation" id="choix-formation" aria-describedby="choix-formation-error">
+          <legend>BUT</legend>
+          <div class="segments">
+            <label class="segment"><input type="radio" name="formation" value="informatique"><span>Informatique</span></label>
+            <label class="segment"><input type="radio" name="formation" value="gea"><span>GEA</span></label>
+          </div>
+          <p class="field-error" id="choix-formation-error"></p>
+        </fieldset>
+        <fieldset class="choix" id="choix-annee" hidden aria-describedby="choix-annee-error">
           <legend>Année</legend>
           <div class="segments">
             <label class="segment"><input type="radio" name="annee" value="1"><span>1re</span></label>
@@ -109,15 +118,20 @@
           </div>
           <p class="field-error" id="choix-annee-error"></p>
         </fieldset>
-        <!-- Pas de parcours en 1re année (tronc commun) : app.js cache ce choix. -->
-        <fieldset class="choix" id="choix-parcours" aria-describedby="choix-parcours-error">
+        <!-- Les parcours de toutes les formations : app.js ne montre que ceux qui sont possibles. -->
+        <fieldset class="choix" id="choix-parcours" hidden aria-describedby="choix-parcours-error">
           <legend>Parcours</legend>
           <div class="segments">
             <label class="segment"><input type="radio" name="parcours" value="DACS"><span>DACS</span></label>
             <label class="segment"><input type="radio" name="parcours" value="RA"><span>RA</span></label>
+            <label class="segment" hidden><input type="radio" name="parcours" value="CG2P"><span>CG2P</span></label>
+            <label class="segment" hidden><input type="radio" name="parcours" value="GC2F"><span>GC2F</span></label>
+            <label class="segment" hidden><input type="radio" name="parcours" value="GEMA"><span>GEMA</span></label>
+            <label class="segment" hidden><input type="radio" name="parcours" value="GPRH"><span>GPRH</span></label>
           </div>
           <p class="field-error" id="choix-parcours-error"></p>
         </fieldset>
+        <p class="hint annee__note" id="annee-note" aria-live="polite"></p>
         <div class="annee__envoi">
           <button class="btn btn--primary btn--sm" type="submit">Créer mes semestres</button>
         </div>
@@ -130,7 +144,7 @@
         <section class="etape import" id="import" aria-labelledby="titre-import">
           <h3 class="etape__titre" id="titre-import">Ton relevé <span class="suite-titre">facultatif</span></h3>
           <div class="etape__corps">
-      <p class="hint">Ton relevé « Détail des notes », téléchargé sur l'ENT, suffit : ton année, ton parcours et les coefficients sont reconnus, et tes notes sont remplies. Tout reste modifiable. Le PDF est lu sur ton appareil, rien n'est envoyé. Son en-tête (nom, n° de dossier…) n'est pas lu.</p>
+      <p class="hint">Ton relevé « Détail des notes », téléchargé sur l'ENT, suffit : ta formation, ton année, ton parcours et les coefficients sont reconnus, et tes notes sont remplies. Tout reste modifiable. Le PDF est lu sur ton appareil, rien n'est envoyé. Son en-tête (nom, n° de dossier…) n'est pas lu.</p>
       <div class="actions">
         <button class="btn btn--primary btn--sm" type="button" id="btn-import-releve" data-import="releve">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></svg>
@@ -184,7 +198,7 @@
         <section class="bloc" aria-labelledby="titre-ues">
           <h3 class="bloc__titre" id="titre-ues">Tes UE</h3>
           <ul class="liste" id="liste-ues"></ul>
-          <p class="vide-texte" id="ues-vide">Aucune UE pour l'instant. Choisis ton année plus haut, ou crée les UE du semestre.</p>
+          <p class="vide-texte" id="ues-vide">Aucune UE pour l'instant. Choisis ta formation plus haut, ou crée les UE du semestre.</p>
           <div class="actions">
             <button class="btn btn--primary btn--sm" type="button" id="btn-creer-ues">Créer les UE du semestre</button>
             <button class="btn btn--secondary btn--sm" type="button" id="btn-ajouter-ue">
@@ -231,7 +245,7 @@
 
         <section class="bloc" aria-labelledby="titre-sae">
           <h3 class="bloc__titre" id="titre-sae">Pôle SAE : SAE, portfolio, stage</h3>
-          <p class="hint">Au S3, les évaluations de SAE sont rangées par UE : une ligne par UE, par exemple « SAE 3.01 – UE3.2 ».</p>
+          <p class="hint">En Informatique, au S3, les évaluations de SAE sont rangées par UE : une ligne par UE, par exemple « SAE 3.01 – UE3.2 ».</p>
           <ul class="liste" id="liste-sae"></ul>
           <div>
             <button class="btn btn--secondary btn--sm" type="button" id="btn-ajouter-sae" data-type="sae">
@@ -248,7 +262,7 @@
     <section class="fin" id="fin" aria-labelledby="titre-fin">
       <div class="fin-int large" id="fin-int">
         <h2 class="fin-titre" id="titre-fin">Le code est ouvert.</h2>
-        <p class="fin-texte">264 tests tournent à chaque modification, et le site n'est publié que s'ils passent tous. Aucun cookie, aucune note enregistrée.</p>
+        <p class="fin-texte">275 tests tournent à chaque modification, et le site n'est publié que s'ils passent tous. Aucun cookie, aucune note enregistrée.</p>
         <div class="actions">
           <a class="btn btn--blanc" href="https://github.com/angele-os/simulateur-but">Voir le code</a>
           <a class="btn btn--clair" href="#outils" data-vers="outils">Revenir au simulateur</a>
