@@ -7,7 +7,7 @@
 
 ## Français
 
-Simulateur de moyennes du **BUT Informatique de l'IUT de Metz** : il calcule les moyennes des ressources, des pôles, des UE et des compétences, puis la **note à viser** pour atteindre 10. Il peut lire directement les PDF de l'ENT, **dans le navigateur**, sans jamais envoyer ni stocker la moindre note.
+Simulateur de moyennes du **BUT Informatique** et du **BUT GEA** (3e année) de l'IUT de Metz : il calcule les moyennes des ressources, des pôles, des UE et des compétences, puis la **note à viser** pour atteindre 10. Il peut lire directement les PDF de l'ENT, **dans le navigateur**, sans jamais envoyer ni stocker la moindre note.
 
 **Démo : <https://notes.ange-bonkoski.fr>**
 
@@ -27,7 +27,8 @@ C'est aussi un exercice de sécurité : l'outil manipule des **données personne
 
 #### Choix de l'année
 
-- BUT1 (tronc commun), BUT2 et BUT3 en parcours **RA** ou **DACS**.
+- **BUT Informatique** : BUT1 (tronc commun), BUT2 et BUT3 en parcours **RA** ou **DACS**.
+- **BUT GEA** : BUT3, parcours **CG2P**, **GC2F**, **GEMA** et **GPRH**. La 1re et la 2e année ne sont pas encore intégrées, et l'import du relevé n'a pas encore été vérifié sur un vrai relevé de GEA : l'outil le dit.
 - Les **coefficients officiels** de l'IUT de Metz sont intégrés : les semestres, les UE, les ressources et les SAE se créent tout seuls.
 
 #### Saisie et import
@@ -90,7 +91,7 @@ Prérequis : Node.js 24 ou plus récent.
 git clone https://github.com/angele-os/simulateur-but.git
 cd simulateur-but
 npm ci        # installe exactement les versions du package-lock.json
-npm test      # lance les 264 tests
+npm test      # lance les 275 tests
 ```
 
 Pour ouvrir l'app, il faut un petit serveur web local (les modules JavaScript ne se chargent pas depuis un simple fichier), par exemple l'extension Live Server de VS Code.
@@ -99,7 +100,7 @@ Pour ouvrir l'app, il faut un petit serveur web local (les modules JavaScript ne
 |---|---|
 | `npm test` | Lance tous les tests (`node:test`). |
 | `npm run vendor` | Recopie pdf.js dans `vendor/pdfjs/` après une mise à jour. |
-| `npm run referentiel` | Régénère les coefficients intégrés à partir des tableaux officiels (en local, PDF dans `prive/`). |
+| `npm run referentiel` | Régénère les coefficients intégrés à partir des tableaux officiels (en local, documents dans `prive/`). |
 | `npm run verifier` | Compare les moyennes calculées et officielles sur de vrais relevés (en local, n'affiche que des codes et des nombres). |
 
 Les tests couvrent les calculs, la lecture des deux types de PDF (sur des données inventées), le modèle de données, l'édition, les règles de sécurité de la page et la configuration de la CI.
@@ -118,7 +119,7 @@ Outil personnel et non officiel, sans lien avec l'IUT de Metz ni l'Université d
 
 ## English
 
-Grade simulator for the **BUT Informatique** (a French three-year bachelor's in computer science) at IUT de Metz. It computes the averages of each module, each teaching unit (UE) and each competency, then the **grade needed** on an upcoming exam to reach 10/20. It can read the school's PDF transcripts **directly in the browser**, without ever sending or storing any grade.
+Grade simulator for the **BUT Informatique** (a French three-year bachelor's in computer science) and the third year of the **BUT GEA** (business administration) at IUT de Metz. It computes the averages of each module, each teaching unit (UE) and each competency, then the **grade needed** on an upcoming exam to reach 10/20. It can read the school's PDF transcripts **directly in the browser**, without ever sending or storing any grade.
 
 **Demo: <https://notes.ange-bonkoski.fr>** (French interface).
 
@@ -126,14 +127,14 @@ Plain HTML, CSS and JavaScript, no framework. One dependency only: [pdf.js](http
 
 ### Highlights
 
-- **Official coefficients built in** for all three years and both specialisations (RA and DACS).
+- **Official coefficients built in**: all three years of computer science (RA and DACS), and the third year of GEA (four specialisations).
 - **One-click transcript import**: year, specialisation and official coefficients are detected from the PDF.
 - **Manual entry always works**; PDF import only pre-fills fields, and never guesses a value it cannot read.
 - **Calculated vs official** averages shown side by side; the rules reproduce **23 of 24 official averages** exactly on real transcripts.
 - **Privacy by design**: no network request (`connect-src 'none'`), no storage, the transcript header (name, student ID, email) is never read, and tests enforce each of these rules.
 - **Hardened against malicious PDFs**: size, page and time limits, `isEvalSupported: false` (CVE-2024-4367), parsing in a worker, strict CSP with Trusted Types.
 - **Plain, focused interface**: a white page and a single colour, the red ink of the grading pen. Each average is the level the ink settles at. Animations use no library and respect `prefers-reduced-motion`.
-- **264 tests**; the site is only deployed when they all pass. Threat model in [SECURITY.md](SECURITY.md).
+- **275 tests**; the site is only deployed when they all pass. Threat model in [SECURITY.md](SECURITY.md).
 
 ### Running the tests
 

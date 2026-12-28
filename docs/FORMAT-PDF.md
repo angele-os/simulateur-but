@@ -67,8 +67,20 @@ Chaque PDF contient **deux semestres**, et chacun a sa propre ligne d'en-tête.
 7. **Le portfolio peut n'avoir aucun coefficient**, par exemple aux semestres 1, 3 et 5. Il ne compte alors pas.
 8. **Le poids des SAE varie selon le semestre** : 40, 50 ou 60 sur 100. On ne le code jamais en dur, on le lit dans le tableau.
 
+### Tableaux du BUT GEA (Excel)
+Quatre fichiers Excel, un par parcours (CG2P, GC2F, GEMA, GPRH), datés de novembre 2023 et juin 2024. Seule la 3e année est disponible.
+- Une feuille par semestre. Colonne A : le code ; B : l'intitulé ; C à G : les UE 5.1 à 5.5 (ou 6.1 à 6.5).
+- `NE` (non évalué), `0` ou une case vide : aucun coefficient.
+- Le pôle SAE pèse 60, le pôle ressources 40, et chaque UE totalise 100.
+- `scripts/lire-xlsx.mjs` lit ces fichiers sans dépendance. Le script s'arrête si un total est faux, si un code est en double ou s'il est d'un autre semestre.
+- Six codes sont corrigés, et chaque correction est écrite dans `data/referentiel.json` avec sa raison :
+  - GPRH, S6 : `R5.03`, `R5.04`, `R5.05` → `R6.03`, `R6.04`, `R6.05` ;
+  - GEMA, S6 : `S5.02` → `S6.02` ;
+  - GC2F, S5 : `R5.10` est écrit deux fois. Au programme national, R5.10 réunit la comptabilité approfondie et la révision comptable : les deux moitiés deviennent `R5.10-1` et `R5.10-2`.
+- **Pas encore vérifié** : la forme du relevé de GEA et ses règles de calcul. L'app applique celles du BUT Informatique et le dit.
+
 ### Référentiel intégré (`data/referentiel.json`)
-Les cinq tableaux de l'IUT (BUT1 tronc commun, BUT2 et BUT3 en parcours RA et DACS) sont des documents **publics**. Leurs coefficients sont donc dans le dépôt, mais **pas les PDF**, qui restent dans `prive/` (ignoré par Git).
+Les cinq tableaux du BUT Informatique (BUT1 tronc commun, BUT2 et BUT3 en parcours RA et DACS) sont des documents **publics**. Leurs coefficients sont donc dans le dépôt, mais **pas les PDF**, qui restent dans `prive/` (ignoré par Git).
 - `npm run referentiel` (`scripts/generer-referentiel.mjs`) lit ces PDF avec le build « legacy » de pdf.js pour Node, et `elementsDeLaPage` de `js/lecture-pdf.js` : les positions sont les mêmes que dans l'app. Il passe chaque tableau dans `importerCoefficients` et **s'arrête sans rien écrire** à la moindre erreur (total faux, code en double, semestre inattendu).
 - Il écrit `data/referentiel.json` et `data/referentiel.js` (le même objet, en module ES). La page ne peut pas lire le `.json` : la CSP `connect-src 'none'` bloque `fetch` et l'import de JSON. Un module `.js` se charge comme les autres scripts (`script-src 'self'`).
 - Pour chaque année et chaque parcours, il donne : le document d'origine et sa date de création, les deux semestres, leurs UE avec leurs totaux imprimés (`totalSae`, `totalRessources`), et chaque ligne (type, code, alias, intitulé, coefficient par UE).
@@ -169,7 +181,9 @@ Pour une UE et une évaluation pas encore notée, on calcule la **note minimale*
 - la cible est impossible, même avec 20 ;
 - plusieurs évaluations restent à passer : on suppose alors la même note partout.
 
-### Reconnaître l'année et le parcours
+### Reconnaître la formation, l'année et le parcours
+La formation est écrite sur la ligne du diplôme ou du semestre (`Informatique`, `INFO`, `GEA`, `Gestion des entreprises`). Sinon, c'est celle choisie sur la page. On ne la devine jamais par les codes : `R1.01` existe dans tous les BUT.
+
 L'année vient des semestres du relevé. Le parcours est écrit sur la ligne du diplôme (`PT DACS`) ou du semestre (`BUT 3 INFO DACS FI`) ; sinon, on compare les codes à ceux du référentiel (`R4.B.10` → DACS). Au moindre doute, on ne choisit pas. Les coefficients officiels sont ajoutés seulement aux semestres qui n'en ont aucun.
 
 ---

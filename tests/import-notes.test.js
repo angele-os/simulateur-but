@@ -793,5 +793,22 @@ describe('relevé de BUT3, version de fin 2026', () => {
     assert.equal(importerNotes(releve([[1, 'B3 - Informatique PT RA (FI)'], [1, 'SEMESTRE 5 BUT']])).parcours, 'RA');
     assert.equal(importerNotes(releve([[1, 'Semestre 5 BUT 3 INFO DACS FI']])).parcours, 'DACS');
     assert.equal(importerNotes(releve(DEBUT_S3)).parcours, null);
+    assert.equal(importerNotes(releve([[1, 'SEMESTRE 5 BUT GEA CGPP']])).parcours, 'CG2P'); // deux sigles, un parcours
+  });
+
+  test('formation lue sur les mêmes lignes, sinon null', () => {
+    const formation = (libelle) => importerNotes(releve([[1, libelle], [1, 'SEMESTRE 5 BUT']])).formation;
+    assert.equal(formation('B3 - Informatique PT RA (FI)'), 'informatique');
+    assert.equal(formation('B3 - Gestion des entreprises et des administrations PT GC2F'), 'gea');
+    assert.equal(formation('B3 - GEA PT GPRH (FI)'), 'gea');
+    assert.equal(importerNotes(releve([[1, 'Semestre 5 BUT 3 INFO DACS FI']])).formation, 'informatique');
+    assert.equal(importerNotes(releve([[1, 'SEMESTRE 5 BUT']])).formation, null);
+  });
+
+  test('code de ressource avec le nom du parcours : R5.GC2F.09', () => {
+    const { semestres } = importerNotes(
+      releve([[1, 'SEMESTRE 5 BUT GEA'], [2, 'UE 5.4 Produire (inventé)'], [3, 'Pôle Ressource UE 5.4'], [4, 'R5.GC2F.09 Fiscalité'], [5, 'Examen - coef 1', { note: '13' }]]),
+    );
+    assert.equal(semestres[0].elements[0].code, 'R5.GC2F.09');
   });
 });
